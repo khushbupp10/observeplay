@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DataDashboard } from './DataDashboard';
@@ -53,12 +53,12 @@ const MOCK_EXPORT: PlayerDataExport = {
 // ---------------------------------------------------------------------------
 
 describe('DataDashboard', () => {
-  let onExportData: ReturnType<typeof vi.fn>;
-  let onDeleteAccount: ReturnType<typeof vi.fn>;
+  let onExportData: Mock<() => Promise<PlayerDataExport>>;
+  let onDeleteAccount: Mock<() => Promise<void>>;
 
   beforeEach(() => {
-    onExportData = vi.fn().mockResolvedValue(MOCK_EXPORT);
-    onDeleteAccount = vi.fn().mockResolvedValue(undefined);
+    onExportData = vi.fn<() => Promise<PlayerDataExport>>().mockResolvedValue(MOCK_EXPORT);
+    onDeleteAccount = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   });
 
   it('renders the dashboard heading', () => {
