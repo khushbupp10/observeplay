@@ -62,7 +62,7 @@ function LocalAdaptationEvents() {
 
   if (entries.length === 0) {
     return (
-      <p style={{ fontSize: '14px', color: '#666', marginBottom: '20px' }}>
+      <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '20px' }}>
         No adaptation session log on this device yet. Play a game (for example Memory Match) to see profile-driven changes recorded here.
       </p>
     );
@@ -70,20 +70,23 @@ function LocalAdaptationEvents() {
 
   return (
     <div style={{ marginBottom: '28px' }}>
-      <h3 style={{ fontSize: '18px', marginBottom: '8px' }}>Recent adaptation events (this device)</h3>
-      <p style={{ fontSize: '14px', color: '#555', marginBottom: '12px' }}>
+      <h3 id="adaptation-log-heading" style={{ fontSize: '18px', marginBottom: '8px' }}>Recent adaptation events (this device)</h3>
+      <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '12px' }}>
         Stored locally in your browser for post-session review. Export your data download may not include this list unless we add it to the server export later.
       </p>
+      {/* Scrollable, so it must be reachable by keyboard (WCAG 2.1.1) */}
       <ul
+        tabIndex={0}
+        aria-labelledby="adaptation-log-heading"
         style={{
           listStyle: 'none',
           padding: 0,
           margin: 0,
           maxHeight: '280px',
           overflowY: 'auto',
-          border: '1px solid #ddd',
+          border: '1px solid var(--border)',
           borderRadius: '8px',
-          backgroundColor: '#fafafa',
+          backgroundColor: 'var(--surface-2)',
         }}
       >
         {entries.map((e) => (
@@ -91,12 +94,12 @@ function LocalAdaptationEvents() {
             key={e.id}
             style={{
               padding: '10px 12px',
-              borderBottom: '1px solid #eee',
-              fontSize: '13px',
-              color: '#333',
+              borderBottom: '1px solid var(--border)',
+              fontSize: '14px',
+              color: 'var(--text)',
             }}
           >
-            <span style={{ color: '#666', fontSize: '12px' }}>
+            <span style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
               {new Date(e.timestamp).toLocaleString()}
             </span>
             {' · '}
@@ -335,15 +338,15 @@ const statusBannerStyle: React.CSSProperties = {
   padding: '8px 12px',
   marginBottom: '16px',
   borderRadius: '4px',
-  backgroundColor: '#e8f5e9',
-  color: '#1b5e20',
-  border: '1px solid #a5d6a7',
+  backgroundColor: 'var(--surface-success)',
+  color: 'var(--text-success)',
+  border: '1px solid var(--border-success)',
   fontSize: '14px',
 };
 
 const storageSummaryStyle: React.CSSProperties = {
   fontSize: '15px',
-  color: '#333',
+  color: 'var(--text)',
   marginBottom: '16px',
 };
 
@@ -357,16 +360,16 @@ const tableStyle: React.CSSProperties = {
 const thStyle: React.CSSProperties = {
   textAlign: 'left',
   padding: '10px 12px',
-  borderBottom: '2px solid #333',
+  borderBottom: '2px solid var(--border-strong)',
   fontWeight: 600,
-  color: '#1a1a1a',
-  backgroundColor: '#f5f5f5',
+  color: 'var(--text)',
+  backgroundColor: 'var(--surface-2)',
 };
 
 const tdStyle: React.CSSProperties = {
   padding: '10px 12px',
-  borderBottom: '1px solid #ddd',
-  color: '#333',
+  borderBottom: '1px solid var(--border)',
+  color: 'var(--text)',
   verticalAlign: 'top',
 };
 
@@ -378,18 +381,18 @@ const dlRowStyle: React.CSSProperties = {
   display: 'flex',
   gap: '12px',
   padding: '8px 0',
-  borderBottom: '1px solid #eee',
+  borderBottom: '1px solid var(--border)',
 };
 
 const dtStyle: React.CSSProperties = {
   fontWeight: 600,
   minWidth: '200px',
-  color: '#1a1a1a',
+  color: 'var(--text)',
 };
 
 const ddStyle: React.CSSProperties = {
   margin: 0,
-  color: '#444',
+  color: 'var(--text-muted)',
 };
 
 const actionsStyle: React.CSSProperties = {
@@ -404,7 +407,7 @@ const primaryButtonStyle: React.CSSProperties = {
   fontSize: '15px',
   fontWeight: 500,
   color: '#fff',
-  backgroundColor: '#1a73e8',
+  backgroundColor: 'var(--accent)',
   border: 'none',
   borderRadius: '6px',
   cursor: 'pointer',
@@ -414,8 +417,8 @@ const secondaryButtonStyle: React.CSSProperties = {
   padding: '10px 20px',
   fontSize: '15px',
   fontWeight: 500,
-  color: '#333',
-  backgroundColor: '#e0e0e0',
+  color: 'var(--text)',
+  backgroundColor: 'var(--surface-3)',
   border: 'none',
   borderRadius: '6px',
   cursor: 'pointer',
@@ -436,8 +439,8 @@ const dialogStyle: React.CSSProperties = {
   maxWidth: '480px',
   padding: '24px',
   borderRadius: '8px',
-  border: '1px solid #ccc',
-  backgroundColor: '#fff',
+  border: '1px solid var(--border)',
+  backgroundColor: 'var(--surface)',
   position: 'relative',
 };
 

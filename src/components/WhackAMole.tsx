@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useEffect, useRef, useId } from 'react';
 import type { AccessibilityProfile } from '../types/player';
+import { GridRows } from './GridRows';
 import { getProfileAudioVolume } from '../utils/audio-volume';
+import { useGameFocus } from '../utils/use-game-focus';
 
 export interface WhackAMoleProps {
   profile: AccessibilityProfile;
@@ -72,6 +74,8 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
   const totalHoles = adapt.gridSize * adapt.gridSize;
 
   const [moles, setMoles] = useState<Mole[]>([]);
+  const molesRef = useRef<Mole[]>([]);
+  molesRef.current = moles;
   const [score, setScore] = useState(0);
   const [misses, setMisses] = useState(0);
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'done'>('idle');
@@ -89,6 +93,7 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
   const tickTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const soundRef = useRef<ReturnType<typeof createSoundEngine> | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const { boardRef, againRef } = useGameFocus(gameState === 'playing', gameState === 'done');
   const headingId = useId();
   const statusId = useId();
 
@@ -120,40 +125,37 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
     if (gameState !== 'playing' || adapt.isRelaxedMode || adapt.moleDurationMs === 0) return;
     const interval = setInterval(() => {
       const now = Date.now();
-      setMoles(prev => {
-        const expired = prev.filter(m => now - m.spawnedAt > adapt.moleDurationMs);
-        if (expired.length > 0) {
-          setMisses(m => m + expired.length);
-          if (adapt.audioEnabled) { soundRef.current?.miss(); }
-          else { addSoundEvent('🔊 Mole escape'); }
-          for (const m of expired) {
-            setStatusMessage(`Mole in hole ${m.holeIdx + 1} escaped.`);
-          }
-        }
-        return prev.filter(m => now - m.spawnedAt <= adapt.moleDurationMs);
-      });
+      const expired = molesRef.current.filter(m => now - m.spawnedAt > adapt.moleDurationMs);
+      if (expired.length === 0) return;
+      const expiredIds = new Set(expired.map(m => m.id));
+      setMoles(prev => prev.filter(m => !expiredIds.has(m.id)));
+      setMisses(m => m + expired.length);
+      if (adapt.audioEnabled) { soundRef.current?.miss(); }
+      else { addSoundEvent('🔊 Mole escape'); }
+      setStatusMessage(`Mole${expired.length > 1 ? 's' : ''} in hole ${expired.map(m => m.holeIdx + 1).join(', ')} escaped.`);
     }, 200);
     return () => clearInterval(interval);
   }, [gameState, adapt.moleDurationMs, adapt.audioEnabled, adapt.isRelaxedMode, addSoundEvent]);
 
   const spawnMole = useCallback(() => {
-    setMoles(prev => {
-      const occupiedHoles = new Set(prev.map(m => m.holeIdx));
-      const available = Array.from({ length: totalHoles }, (_, i) => i).filter(i => !occupiedHoles.has(i));
-      if (available.length === 0) return prev;
-      const holeIdx = available[Math.floor(Math.random() * available.length)];
-      if (adapt.audioEnabled) { soundRef.current?.pop(); }
-      else { addSoundEvent(`🔊 Mole pop at hole ${holeIdx + 1}`); }
-      setBounceHole(holeIdx);
-      setStatusMessage(`Mole in hole ${holeIdx + 1}! Press ${holeIdx + 1} to whack.`);
-      return [...prev, { holeIdx, spawnedAt: Date.now(), id: nextIdRef.current++ }];
-    });
+    const current = molesRef.current;
+    const occupiedHoles = new Set(current.map(m => m.holeIdx));
+    const available = Array.from({ length: totalHoles }, (_, i) => i).filter(i => !occupiedHoles.has(i));
+    if (available.length === 0) return;
+    const holeIdx = available[Math.floor(Math.random() * available.length)];
+    const mole: Mole = { holeIdx, spawnedAt: Date.now(), id: nextIdRef.current++ };
+    molesRef.current = [...current, mole];
+    setMoles(prev => [...prev, mole]);
+    if (adapt.audioEnabled) { soundRef.current?.pop(); }
+    else { addSoundEvent(`🔊 Mole pop at hole ${holeIdx + 1}`); }
+    setBounceHole(holeIdx);
+    setStatusMessage(`Mole in hole ${holeIdx + 1}! Press ${holeIdx + 1} to whack.`);
   }, [totalHoles, adapt.audioEnabled, addSoundEvent]);
 
   const RELAXED_MOLE_COUNT = 10;
 
   const startGame = useCallback(() => {
-    setScore(0); setMisses(0); setMoles([]);
+    setScore(0); setMisses(0); setMoles([]); molesRef.current = [];
     setGameState('playing'); setTimeLeft(adapt.isRelaxedMode ? 0 : GAME_DURATION_MS);
     startTimeRef.current = Date.now(); nextIdRef.current = 0;
     setFocusedHole(0); setSoundEvents([]);
@@ -193,27 +195,25 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
     };
   }, []);
 
+  // Side effects stay outside state updaters: React may run updaters twice
+  // (StrictMode), which previously double-counted whacks and spawned extra moles.
   const handleWhack = useCallback((holeIdx: number) => {
-    setMoles(prev => {
-      const mole = prev.find(m => m.holeIdx === holeIdx);
-      if (!mole) return prev;
-      setScore(s => {
-        const newScore = s + 1;
-        setStatusMessage(`Whacked mole in hole ${holeIdx + 1}! Score: ${newScore}.`);
-        if (adapt.isRelaxedMode && newScore >= RELAXED_MOLE_COUNT) {
-          setGameState('done');
-        }
-        return newScore;
-      });
-      if (adapt.audioEnabled) { soundRef.current?.whack(); }
-      else { addSoundEvent(`🔊 Whack at hole ${holeIdx + 1}`); }
-      setFlashEffect('whack');
-      if (adapt.isRelaxedMode) {
-        setTimeout(() => spawnMole(), 500);
-      }
-      return prev.filter(m => m.id !== mole.id);
-    });
-  }, [adapt.audioEnabled, adapt.isRelaxedMode, addSoundEvent, spawnMole]);
+    const mole = moles.find(m => m.holeIdx === holeIdx);
+    if (!mole) return;
+    setMoles(prev => prev.filter(m => m.id !== mole.id));
+    const newScore = score + 1;
+    setScore(newScore);
+    setStatusMessage(`Whacked mole in hole ${holeIdx + 1}! Score: ${newScore}.`);
+    if (adapt.isRelaxedMode && newScore >= RELAXED_MOLE_COUNT) {
+      setGameState('done');
+    }
+    if (adapt.audioEnabled) { soundRef.current?.whack(); }
+    else { addSoundEvent(`🔊 Whack at hole ${holeIdx + 1}`); }
+    setFlashEffect('whack');
+    if (adapt.isRelaxedMode) {
+      setTimeout(() => spawnMole(), 500);
+    }
+  }, [moles, score, adapt.audioEnabled, adapt.isRelaxedMode, addSoundEvent, spawnMole]);
 
   const handleGridKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (gameState !== 'playing') return;
@@ -261,8 +261,8 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
         }
       `}</style>
 
-      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: '#1a1a1a' }}>Whack-a-Mole</h2>
-      <p style={{ fontSize: '15px', color: '#555', marginBottom: '16px' }}>
+      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: 'var(--text)' }}>Whack-a-Mole</h2>
+      <p style={{ fontSize: '15px', color: 'var(--text-muted)', marginBottom: '16px' }}>
         Moles pop up from holes — click, press Enter, or use number keys 1-{totalHoles} to whack them!
       </p>
       <div id={statusId} aria-live="assertive" aria-atomic="true" role="status" style={srOnly}>{statusMessage}</div>
@@ -271,15 +271,15 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
         <div aria-hidden="true" style={{
           padding: '6px 12px', marginBottom: '8px', borderRadius: '4px', textAlign: 'center',
           fontWeight: 600, fontSize: '14px',
-          backgroundColor: flashEffect === 'whack' ? '#e8f5e9' : '#fdecea',
-          color: flashEffect === 'whack' ? '#2e7d32' : '#c62828',
+          backgroundColor: flashEffect === 'whack' ? 'var(--surface-success)' : '#fdecea',
+          color: flashEffect === 'whack' ? 'var(--text-success)' : 'var(--text-error)',
           border: `2px solid ${flashEffect === 'whack' ? '#4caf50' : '#f44336'}`,
         }}>
           {flashEffect === 'whack' ? '🔨 Whacked!' : '❌ Missed!'}
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '20px', marginBottom: '12px', fontSize: '15px', color: '#333', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '20px', marginBottom: '12px', fontSize: '15px', color: 'var(--text)', flexWrap: 'wrap' }}>
         <span>Score: <strong>{score}</strong></span>
         <span>Missed: <strong>{misses}</strong></span>
         <span>Time: <strong>{adapt.isRelaxedMode ? 'No limit' : `${Math.ceil(timeLeft / 1000)}s`}</strong></span>
@@ -303,23 +303,23 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
       )}
 
       {gameState === 'done' && (
-        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: '#e8f5e9', border: '2px solid #4caf50', textAlign: 'center' }}>
-          <p style={{ fontSize: '20px', fontWeight: 700, color: '#2e7d32', margin: '0 0 8px 0' }}>🔨 Game Over!</p>
-          <p style={{ fontSize: '15px', color: '#333', margin: '0 0 4px 0' }}>Whacked: {score} | Missed: {misses}</p>
-          <button type="button" onClick={startGame} style={{ ...actionBtnStyle, marginTop: '12px' }}>Play Again</button>
+        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: 'var(--surface-success)', border: '2px solid var(--border-success)', textAlign: 'center' }}>
+          <p style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-success)', margin: '0 0 8px 0' }}>🔨 Game Over!</p>
+          <p style={{ fontSize: '15px', color: 'var(--text)', margin: '0 0 4px 0' }}>Whacked: {score} | Missed: {misses}</p>
+          <button ref={againRef} type="button" onClick={startGame} style={{ ...actionBtnStyle, marginTop: '12px' }}>Play Again</button>
         </div>
       )}
 
       {/* Mole grid with grass texture background */}
       <div
-        ref={gridRef}
+        ref={(el) => { gridRef.current = el; boardRef.current = el; }}
         role="grid"
         aria-label={`Whack-a-mole ${adapt.gridSize} by ${adapt.gridSize} grid. Use arrow keys to navigate, Enter to whack, or number keys 1-${totalHoles}.`}
         tabIndex={0}
         onKeyDown={handleGridKeyDown}
         style={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${adapt.gridSize}, 1fr)`,
+          gridTemplateColumns: `repeat(${adapt.gridSize}, minmax(0, 1fr))`,
           gap: '12px',
           marginBottom: '20px',
           maxWidth: `${adapt.gridSize * (adapt.holeSize + 12)}px`,
@@ -338,6 +338,7 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
           backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
         }}
       >
+        <GridRows cols={adapt.gridSize}>
         {Array.from({ length: totalHoles }, (_, i) => {
           const molePresent = hasMole(i);
           const isBouncing = bounceHole === i && adapt.enhancedVisual;
@@ -355,14 +356,14 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
                 : `Hole ${i + 1}: Empty.`
               }
               style={{
-                width: `${adapt.holeSize}px`, height: `${adapt.holeSize}px`,
+                width: '100%', maxWidth: `${adapt.holeSize}px`, aspectRatio: '1', justifySelf: 'center', minWidth: 0,
                 borderRadius: '50%',
                 backgroundColor: molePresent
                   ? (adapt.highContrast ? '#8B4513' : '#795548')
                   : (adapt.highContrast ? '#1a1a1a' : '#3d6b34'),
                 border: molePresent
                   ? `3px solid ${adapt.highContrast ? '#fff' : '#4e342e'}`
-                  : `3px solid ${adapt.highContrast ? '#555' : '#2d5a27'}`,
+                  : `3px solid ${adapt.highContrast ? '#ffffff' : '#0d1f0a'}`,
                 cursor: gameState === 'playing' && molePresent ? 'pointer' : 'default',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                 fontSize: molePresent ? `${Math.max(32, adapt.holeSize * 0.45)}px` : '14px',
@@ -375,28 +376,29 @@ export function WhackAMole({ profile, onGameComplete }: WhackAMoleProps) {
               {molePresent ? (
                 <span aria-hidden="true">🐹</span>
               ) : (
-                <span aria-hidden="true" style={{ color: adapt.highContrast ? '#555' : 'rgba(255,255,255,0.3)', fontWeight: 600 }}>{i + 1}</span>
+                <span aria-hidden="true" style={{ color: adapt.highContrast ? 'var(--text-muted)' : 'rgba(255,255,255,0.3)', fontWeight: 600 }}>{i + 1}</span>
               )}
             </button>
           );
         })}
+        </GridRows>
       </div>
 
       {/* Sound Transcript panel for deaf players */}
       {profile.hearingCapability === 'none' && soundEvents.length > 0 && (
         <div role="log" aria-label="Sound transcript" aria-live="polite" style={{
           marginTop: '16px', padding: '10px 14px', borderRadius: '8px',
-          backgroundColor: '#f5f5f5', border: '1px solid #e0e0e0',
+          backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)',
           maxHeight: '120px', overflowY: 'auto',
         }}>
-          <p style={{ fontSize: '12px', fontWeight: 600, color: '#666', margin: '0 0 6px 0' }}>Sound Transcript</p>
+          <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)', margin: '0 0 6px 0' }}>Sound Transcript</p>
           {soundEvents.map(ev => (
-            <p key={ev.id} style={{ fontSize: '13px', color: '#333', margin: '2px 0' }}>{ev.text}</p>
+            <p key={ev.id} style={{ fontSize: '14px', color: 'var(--text)', margin: '2px 0' }}>{ev.text}</p>
           ))}
         </div>
       )}
 
-      <details style={{ marginTop: '16px', fontSize: '13px', color: '#666' }}>
+      <details style={{ marginTop: '16px', fontSize: '14px', color: 'var(--text-muted)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 500 }}>Accessibility Adaptations Applied</summary>
         <ul style={{ marginTop: '8px', paddingLeft: '20px', lineHeight: 1.8 }}>
           <li>Grid: {adapt.gridSize}×{adapt.gridSize} ({totalHoles} holes)</li>
@@ -421,7 +423,7 @@ const srOnly: React.CSSProperties = {
 
 const actionBtnStyle: React.CSSProperties = {
   padding: '12px 24px', fontSize: '16px', fontWeight: 600, color: '#fff',
-  backgroundColor: '#1a73e8', border: 'none', borderRadius: '6px', cursor: 'pointer',
+  backgroundColor: 'var(--accent)', border: 'none', borderRadius: '6px', cursor: 'pointer',
 };
 
 export default WhackAMole;

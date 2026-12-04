@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { ConsentForm } from '../components/ConsentForm';
 import { DataDashboard } from '../components/DataDashboard';
@@ -11,41 +11,45 @@ import { ReactionGame } from '../components/ReactionGame';
 import { SimonGame } from '../components/SimonGame';
 import { WordScramble } from '../components/WordScramble';
 import { WhackAMole } from '../components/WhackAMole';
+import { StudyMode } from '../components/StudyMode';
+import { AutonomyControls } from '../components/AutonomyControls';
+import { DisplaySettings, type DisplayOverrides } from '../components/DisplaySettings';
+import {
+  DEFAULT_AUTONOMY,
+  defaultAcceptedFields,
+  diffProfiles,
+  effectiveProfile,
+  type AdaptableField,
+  type AutonomyPreferences,
+} from '../services/autonomy';
 import type { ConsentCategory } from '../types/common';
 import type { ConsentForm as ConsentFormData } from '../types/consent';
 import type { AccessibilityProfile } from '../types/player';
 import { buildProfileFromOnboardingObservations } from '../services/profile-learner';
 import { clearAdaptationTelemetry } from '../utils/adaptation-telemetry';
-
-// Apply accessibility profile settings to the document body as CSS classes
-function applyProfileToBody(profile: AccessibilityProfile) {
-  if (typeof document === 'undefined') return;
-  const body = document.body;
-
-  // Remove all profile classes first
-  body.classList.remove('profile-large-text', 'profile-xlarge-text', 'profile-high-contrast', 'profile-slow-pacing');
-
-  // Font size based on minReadableTextSize
-  if (profile.minReadableTextSize >= 24) {
-    body.classList.add('profile-xlarge-text');
-  } else if (profile.minReadableTextSize >= 20) {
-    body.classList.add('profile-large-text');
-  }
-
-  // High contrast based on minContrastRatio
-  if (profile.minContrastRatio > 4.5) {
-    body.classList.add('profile-high-contrast');
-  }
-
-  // Slow pacing
-  if (profile.preferredPacing === 'slow') {
-    body.classList.add('profile-slow-pacing');
-  }
-}
+import { applyProfileToBody } from '../utils/profile-body';
+import { DEFAULT_PROFILE } from '../services/default-profile';
 
 type AppView =
   | 'home' | 'consent' | 'onboarding' | 'dashboard' | 'play'
-  | 'memory' | 'reaction' | 'simon' | 'wordscramble' | 'whackamole';
+  | 'memory' | 'reaction' | 'simon' | 'wordscramble' | 'whackamole'
+  | 'autonomy' | 'study' | 'display';
+
+const VIEW_TITLES: Record<AppView, string> = {
+  home: 'Home',
+  consent: 'Privacy & Consent',
+  onboarding: 'Accessibility Onboarding',
+  dashboard: 'Data Dashboard',
+  play: 'AI Game Generator',
+  memory: 'Memory Match',
+  reaction: 'Reaction Speed',
+  simon: 'Simon Says',
+  wordscramble: 'Word Scramble',
+  whackamole: 'Whack-a-Mole',
+  autonomy: 'Adaptation & Challenge',
+  study: 'Research Study Mode',
+  display: 'Display & Sound',
+};
 
 const CONSENT_FORM_DATA: ConsentFormData = {
   categories: [
@@ -65,29 +69,6 @@ const DEFAULT_CONSENTS: Record<ConsentCategory, boolean> = {
   voice_input: false,
 };
 
-const DEFAULT_PROFILE: AccessibilityProfile = {
-  playerId: 'demo-player',
-  version: 1,
-  lastUpdated: 0,
-  inputMethods: ['keyboard', 'mouse'],
-  responseTimeMs: 500,
-  inputAccuracy: 0.85,
-  minReadableTextSize: 16,
-  minContrastRatio: 4.5,
-  colorBlindnessType: null,
-  visualFieldRestriction: null,
-  hearingCapability: 'full',
-  preferredAudioChannel: 'stereo',
-  reachableScreenZone: { topLeft: { x: 0, y: 0 }, bottomRight: { x: 1920, y: 1080 } },
-  clickPrecision: 10,
-  holdDuration: 1000,
-  preferredPacing: 'moderate',
-  maxSimultaneousElements: 5,
-  preferredInstructionFormat: 'multimodal',
-  learnedPreferences: {},
-  manualOverrides: {},
-};
-
 interface GameCardInfo {
   view: AppView;
   emoji: string;
@@ -104,13 +85,13 @@ const GAME_CARDS: GameCardInfo[] = [
     title: 'AI Game Generator',
     description: 'Describe the game you want in plain language. We generate a playable experience tailored to your accessibility profile.',
     difficulty: 'Featured',
-    difficultyColor: '#5c6bc0',
+    difficultyColor: '#3949ab',
   },
   { view: 'memory', emoji: '🃏', title: 'Memory Match', description: 'Find matching pairs of cards. Tests memory and pattern recognition.', difficulty: 'Easy', difficultyColor: '#2e7d32' },
-  { view: 'reaction', emoji: '⚡', title: 'Reaction Speed', description: 'Click colored circles before they vanish. Tests reflexes and precision.', difficulty: 'Medium', difficultyColor: '#e65100' },
-  { view: 'simon', emoji: '🎵', title: 'Simon Says', description: 'Watch and repeat growing color sequences. Tests memory and focus.', difficulty: 'Medium', difficultyColor: '#e65100' },
+  { view: 'reaction', emoji: '⚡', title: 'Reaction Speed', description: 'Click colored circles before they vanish. Tests reflexes and precision.', difficulty: 'Medium', difficultyColor: '#a84300' },
+  { view: 'simon', emoji: '🎵', title: 'Simon Says', description: 'Watch and repeat growing color sequences. Tests memory and focus.', difficulty: 'Medium', difficultyColor: '#a84300' },
   { view: 'wordscramble', emoji: '📝', title: 'Word Scramble', description: 'Unscramble letters to find hidden words. Tests language skills.', difficulty: 'Easy', difficultyColor: '#2e7d32' },
-  { view: 'whackamole', emoji: '🔨', title: 'Whack-a-Mole', description: 'Whack moles as they pop up from holes. Tests speed and accuracy.', difficulty: 'Medium', difficultyColor: '#e65100' },
+  { view: 'whackamole', emoji: '🔨', title: 'Whack-a-Mole', description: 'Whack moles as they pop up from holes. Tests speed and accuracy.', difficulty: 'Medium', difficultyColor: '#a84300' },
 ];
 
 const FEATURES = [
@@ -126,7 +107,7 @@ const heroBannerStyle: CSSProperties = {
   color: '#ffffff',
   position: 'relative',
   overflow: 'hidden',
-  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 40%, #f093fb 70%, #667eea 100%)',
+  background: 'linear-gradient(135deg, #4f5bd5 0%, #764ba2 40%, #9c2f9a 70%, #4f5bd5 100%)',
   backgroundSize: '300% 300%',
   animation: 'gradientShift 8s ease infinite',
 };
@@ -167,8 +148,56 @@ export default function Home() {
   const [view, setView] = useState<AppView>('home');
   const [consents, setConsents] = useState(DEFAULT_CONSENTS);
   const [playerProfile, setPlayerProfile] = useState<AccessibilityProfile | null>(null);
+  const [autonomy, setAutonomy] = useState<AutonomyPreferences>(DEFAULT_AUTONOMY);
+  const [acceptedFields, setAcceptedFields] = useState<AdaptableField[]>([]);
+  const [displayOverrides, setDisplayOverrides] = useState<DisplayOverrides>({});
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  // WCAG 2.2.2: an in-app way to stop all decorative, auto-playing motion.
+  useEffect(() => {
+    document.body.classList.toggle('reduce-motion', reduceMotion);
+  }, [reduceMotion]);
+
+  // WCAG 2.4.2: the browser tab title names the current screen.
+  useEffect(() => {
+    document.title = `${VIEW_TITLES[view]} – ObservePlay`;
+  }, [view]);
 
   useClickRipple();
+
+  // Focus management on view change (WCAG 2.4.3): move focus to the new
+  // view's first heading, and back to the control that opened it on return.
+  const lastTrigger = useRef<string | null>(null);
+  const subViewRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    const id = requestAnimationFrame(() => {
+      if (view === 'home') {
+        const back = lastTrigger.current
+          ? document.querySelector<HTMLElement>(`[data-focus-key="${lastTrigger.current}"]`)
+          : null;
+        (back ?? document.querySelector<HTMLElement>('#game-hub-heading'))?.focus();
+        return;
+      }
+      const heading = subViewRef.current?.querySelector<HTMLElement>('h1, h2');
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.focus();
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [view]);
+
+  const openView = (next: AppView, key: string) => {
+    lastTrigger.current = key;
+    setView(next);
+  };
+
+  // Researchers can open study mode directly with ?study=1
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('study') === '1') setView('study');
+  }, []);
 
   const handleConsentChange = async (category: ConsentCategory, granted: boolean) => {
     setConsents((prev) => ({ ...prev, [category]: granted }));
@@ -180,17 +209,34 @@ export default function Home() {
 
   const handleSaveProfile = async (profile: AccessibilityProfile) => {
     setPlayerProfile(profile);
-    // Apply profile-driven CSS classes to the body element
-    applyProfileToBody(profile);
+    // The player reviewed and confirmed these values on the results screen, so accept them all.
+    const confirmed = diffProfiles(DEFAULT_PROFILE, profile).map((s) => s.field);
+    setAcceptedFields(confirmed);
     setView('home');
+  };
+
+  const updateAutonomy = (prefs: AutonomyPreferences, accepted: AdaptableField[]) => {
+    setAutonomy(prefs);
+    setAcceptedFields(accepted);
   };
 
   const handleGameComplete = (score: number, timeMs: number) => {
     console.log(`Game complete: ${score} score in ${timeMs}ms`);
   };
 
-  const activeProfile = playerProfile ?? DEFAULT_PROFILE;
-  const isGameView = view !== 'home' && view !== 'consent' && view !== 'onboarding' && view !== 'dashboard' && view !== 'play';
+  const activeProfile: AccessibilityProfile = {
+    ...(playerProfile ? effectiveProfile(DEFAULT_PROFILE, playerProfile, autonomy, acceptedFields) : DEFAULT_PROFILE),
+    ...displayOverrides,
+  };
+
+  // Keep page-wide classes (text size, contrast, pacing) in step with the active profile.
+  // Study mode manages its own classes while it is open.
+  const activeProfileKey = JSON.stringify(activeProfile);
+  useEffect(() => {
+    if (view !== 'study') applyProfileToBody(JSON.parse(activeProfileKey) as AccessibilityProfile);
+  }, [view, activeProfileKey]);
+  const isGameView = view !== 'home' && view !== 'consent' && view !== 'onboarding' && view !== 'dashboard' && view !== 'play'
+    && view !== 'autonomy' && view !== 'study' && view !== 'display';
 
   return (
     <div data-app-root style={{
@@ -236,28 +282,29 @@ export default function Home() {
                 ...heroShapeBase,
                 width: 120,
                 height: 120,
-                background: 'radial-gradient(circle, #667eea 0%, transparent 70%)',
+                background: 'radial-gradient(circle, #4f5bd5 0%, transparent 70%)',
                 top: '40%',
                 left: '15%',
                 animation: 'float 6s ease-in-out infinite 1s',
               }}
             />
             <div style={{ position: 'relative', zIndex: 1 }}>
-              <p style={{ fontSize: '14px', fontWeight: 600, letterSpacing: '2px', textTransform: 'uppercase', opacity: 0.85, margin: '0 0 12px 0' }}>
+              <p style={{ fontSize: '14px', fontWeight: 600, letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 12px 0' }}>
                 AI-Powered Accessible Gaming
               </p>
-              <h1 style={{ fontSize: '56px', fontWeight: 800, margin: '0 0 16px 0', letterSpacing: '-1px', lineHeight: 1.1 }}>
+              <h1 style={{ fontSize: 'clamp(32px, 8vw, 56px)', overflowWrap: 'anywhere', fontWeight: 800, margin: '0 0 16px 0', letterSpacing: '-1px', lineHeight: 1.1 }}>
                 ObservePlay
               </h1>
-              <p style={{ fontSize: '20px', margin: '0 0 36px 0', opacity: 0.92, maxWidth: '540px', marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.6 }}>
+              <p style={{ fontSize: '20px', margin: '0 0 36px 0', maxWidth: '540px', marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.6 }}>
                 Games that watch how you play and adapt in real time. Designed from the ground up so everyone can play.
               </p>
               <button
                 type="button"
-                onClick={() => setView('onboarding')}
+                data-focus-key="hero-start"
+                onClick={() => openView('onboarding', 'hero-start')}
                 style={{
                   padding: '16px 40px', fontSize: '18px', fontWeight: 700,
-                  color: '#667eea', backgroundColor: '#ffffff',
+                  color: 'var(--link)', backgroundColor: 'var(--surface)',
                   border: 'none', borderRadius: '12px', cursor: 'pointer',
                   boxShadow: '0 8px 30px rgba(0,0,0,0.18)',
                   transition: 'transform 0.2s ease, box-shadow 0.2s ease',
@@ -285,23 +332,23 @@ export default function Home() {
           <section aria-labelledby="game-hub-heading" style={{ padding: '56px 24px', maxWidth: '1000px', margin: '0 auto', width: '100%', position: 'relative' }}>
             <A11yBackgroundIcons icons={HUB_SCATTERED} />
             <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-              <span style={{ display: 'inline-block', fontSize: '13px', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', color: '#667eea', marginBottom: '8px' }}>
+              <span style={{ display: 'inline-block', fontSize: '14px', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', color: 'var(--link)', marginBottom: '8px' }}>
                 Pick Your Game
               </span>
-              <h2 id="game-hub-heading" style={{ fontSize: '32px', fontWeight: 800, margin: '0 0 8px 0', color: '#1a1a1a', letterSpacing: '-0.3px' }}>
+              <h2 id="game-hub-heading" tabIndex={-1} style={{ fontSize: '32px', fontWeight: 800, margin: '0 0 8px 0', color: 'var(--text)', letterSpacing: '-0.3px' }}>
                 Game Hub
               </h2>
-              <p style={{ color: '#555', fontSize: '16px', margin: '0 auto', maxWidth: '480px' }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: '16px', margin: '0 auto', maxWidth: '480px' }}>
                 Every game adapts to your accessibility profile in real time.
               </p>
             </div>
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))',
               gap: '24px',
             }}>
               {GAME_CARDS.map(card => (
-                <GameCard key={card.view} card={card} onPlay={() => setView(card.view)} />
+                <GameCard key={card.view} card={card} onPlay={() => openView(card.view, `card-${card.view}`)} />
               ))}
             </div>
           </section>
@@ -314,23 +361,23 @@ export default function Home() {
           >
             <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
               <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-                <span style={{ display: 'inline-block', fontSize: '13px', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', color: '#764ba2', marginBottom: '8px' }}>
+                <span style={{ display: 'inline-block', fontSize: '14px', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', color: 'var(--link)', marginBottom: '8px' }}>
                   Why ObservePlay
                 </span>
-                <h2 id="features-heading" style={{ fontSize: '32px', fontWeight: 800, margin: '0', color: '#1a1a1a', letterSpacing: '-0.3px' }}>
+                <h2 id="features-heading" style={{ fontSize: '32px', fontWeight: 800, margin: '0', color: 'var(--text)', letterSpacing: '-0.3px' }}>
                   Designed for Everyone
                 </h2>
               </div>
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))',
                 gap: '20px',
               }}>
                 {FEATURES.map(f => (
                   <article key={f.title} className="feature-card">
                     <div className="feature-icon" aria-hidden="true">{f.emoji}</div>
-                    <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '0 0 6px 0', color: '#1a1a1a' }}>{f.title}</h3>
-                    <p style={{ fontSize: '14px', color: '#555', lineHeight: 1.5, margin: 0 }}>{f.description}</p>
+                    <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '0 0 6px 0', color: 'var(--text)' }}>{f.title}</h3>
+                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>{f.description}</p>
                   </article>
                 ))}
               </div>
@@ -339,27 +386,45 @@ export default function Home() {
 
           {/* Utility Nav */}
           <section aria-labelledby="utility-heading" style={{ padding: '40px 24px', maxWidth: '1000px', margin: '0 auto', width: '100%' }}>
-            <h2 id="utility-heading" style={{ fontSize: '22px', fontWeight: 700, margin: '0 0 20px 0', color: '#1a1a1a' }}>
+            <h2 id="utility-heading" style={{ fontSize: '22px', fontWeight: 700, margin: '0 0 20px 0', color: 'var(--text)' }}>
               Settings &amp; Data
             </h2>
             <nav aria-label="Platform settings">
-              <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+              <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '14px' }}>
                 <li>
-                  <button type="button" onClick={() => setView('onboarding')} className="util-btn-creative">
+                  <button type="button" data-focus-key="util-onboarding" onClick={() => openView('onboarding', 'util-onboarding')} className="util-btn-creative">
                     <span style={utilNavTitleStyle}>🎯 {playerProfile ? 'Redo Assessment' : 'Accessibility Onboarding'}</span>
                     <span style={utilNavDescStyle}>Interactive assessment that learns your accessibility needs</span>
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => setView('consent')} className="util-btn-creative">
+                  <button type="button" data-focus-key="util-display" onClick={() => openView('display', 'util-display')} className="util-btn-creative">
+                    <span style={utilNavTitleStyle}>🔤 Display &amp; Sound</span>
+                    <span style={utilNavDescStyle}>Text size, high contrast, sound and game speed</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-focus-key="util-autonomy" onClick={() => openView('autonomy', 'util-autonomy')} className="util-btn-creative">
+                    <span style={utilNavTitleStyle}>🎚️ Adaptation &amp; Challenge</span>
+                    <span style={utilNavDescStyle}>Choose whether the game adapts, asks first, or keeps your challenge level</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-focus-key="util-consent" onClick={() => openView('consent', 'util-consent')} className="util-btn-creative">
                     <span style={utilNavTitleStyle}>🔒 Privacy &amp; Consent</span>
                     <span style={utilNavDescStyle}>Control what data the platform collects</span>
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => setView('dashboard')} className="util-btn-creative">
+                  <button type="button" data-focus-key="util-dashboard" onClick={() => openView('dashboard', 'util-dashboard')} className="util-btn-creative">
                     <span style={utilNavTitleStyle}>📊 Data Dashboard</span>
                     <span style={utilNavDescStyle}>View, download, or delete your data</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-focus-key="util-study" onClick={() => openView('study', 'util-study')} className="util-btn-creative">
+                    <span style={utilNavTitleStyle}>🧪 Research Study Mode</span>
+                    <span style={utilNavDescStyle}>For researchers running the approved comparison study</span>
                   </button>
                 </li>
               </ul>
@@ -370,10 +435,10 @@ export default function Home() {
           <footer className="footer-creative" style={{
             padding: '28px', textAlign: 'center',
             marginTop: 'auto',
-            color: '#666', fontSize: '14px',
+            color: 'var(--text-muted)', fontSize: '14px',
           }}>
             <p style={{ margin: 0 }}>
-              ♿ Built for accessibility — <strong style={{ color: '#667eea' }}>ObservePlay</strong>
+              ♿ Built for accessibility — <strong style={{ color: 'var(--link)' }}>ObservePlay</strong>
             </p>
           </footer>
         </div>
@@ -381,10 +446,10 @@ export default function Home() {
 
       {/* Sub-views */}
       {view !== 'home' && (
-        <div style={{ maxWidth: '800px', margin: '0 auto', padding: '0', width: '100%', flex: 1, overflow: 'hidden' }}>
+        <div ref={subViewRef} style={{ maxWidth: '800px', margin: '0 auto', padding: '0', width: '100%', flex: 1, overflow: 'hidden' }}>
           {/* Large accessible back button */}
-          <div style={{
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          <div data-nav-bar style={{
+            background: 'linear-gradient(135deg, #4f5bd5 0%, #764ba2 100%)',
             padding: '12px 24px',
             marginBottom: '0',
           }}>
@@ -394,7 +459,7 @@ export default function Home() {
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: '10px',
                 padding: '12px 24px', fontSize: '16px', fontWeight: 700,
-                color: '#667eea', backgroundColor: '#ffffff',
+                color: 'var(--link)', backgroundColor: 'var(--surface)',
                 border: 'none', borderRadius: '8px', cursor: 'pointer',
                 minHeight: '48px', minWidth: '160px',
                 boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
@@ -426,12 +491,12 @@ export default function Home() {
             </GameWrapper>
           )}
           {view === 'reaction' && (
-            <GameWrapper theme={{ gradient: 'linear-gradient(135deg, #b71c1c 0%, #e53935 100%)', emoji: '⚡', title: 'Reaction Speed' }}>
+            <GameWrapper theme={{ gradient: 'linear-gradient(135deg, #b71c1c 0%, #c62828 100%)', emoji: '⚡', title: 'Reaction Speed' }}>
               <ReactionGame profile={activeProfile} onGameComplete={handleGameComplete} />
             </GameWrapper>
           )}
           {view === 'simon' && (
-            <GameWrapper theme={{ gradient: 'linear-gradient(135deg, #1b5e20 0%, #388e3c 100%)', emoji: '🎵', title: 'Simon Says' }}>
+            <GameWrapper theme={{ gradient: 'linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%)', emoji: '🎵', title: 'Simon Says' }}>
               <SimonGame profile={activeProfile} onGameComplete={handleGameComplete} />
             </GameWrapper>
           )}
@@ -441,9 +506,43 @@ export default function Home() {
             </GameWrapper>
           )}
           {view === 'whackamole' && (
-            <GameWrapper theme={{ gradient: 'linear-gradient(135deg, #e65100 0%, #f57c00 100%)', emoji: '🔨', title: 'Whack-a-Mole' }}>
+            <GameWrapper theme={{ gradient: 'linear-gradient(135deg, #a84300 0%, #bf360c 100%)', emoji: '🔨', title: 'Whack-a-Mole' }}>
               <WhackAMole profile={activeProfile} onGameComplete={handleGameComplete} />
             </GameWrapper>
+          )}
+
+          {view === 'display' && (
+            <div style={{ padding: '16px' }}>
+              <DisplaySettings current={activeProfile} overrides={displayOverrides} onChange={setDisplayOverrides} reduceMotion={reduceMotion} onReduceMotionChange={setReduceMotion} />
+            </div>
+          )}
+
+          {view === 'autonomy' && (
+            <div style={{ padding: '16px' }}>
+              <h2 style={{ fontSize: '26px', fontWeight: 800 }}>Adaptation &amp; Challenge</h2>
+              {!playerProfile && (
+                <p>Complete the accessibility onboarding first to see suggested changes. Your choices here are kept.</p>
+              )}
+              <AutonomyControls
+                prefs={autonomy}
+                onPrefsChange={(next) => {
+                  const suggestions = playerProfile ? diffProfiles(DEFAULT_PROFILE, playerProfile) : [];
+                  const accepted = next.challengeMode !== autonomy.challengeMode
+                    ? defaultAcceptedFields(suggestions, next)
+                    : acceptedFields;
+                  updateAutonomy(next, accepted);
+                }}
+                suggestions={playerProfile ? diffProfiles(DEFAULT_PROFILE, playerProfile) : []}
+                accepted={acceptedFields}
+                onToggleSuggestion={(field, on) =>
+                  updateAutonomy(autonomy, on ? [...acceptedFields, field] : acceptedFields.filter((f) => f !== field))
+                }
+              />
+            </div>
+          )}
+
+          {view === 'study' && (
+            <StudyMode onExit={() => setView('home')} />
           )}
 
           {view === 'consent' && (
@@ -513,7 +612,7 @@ function GameWrapper({ theme, children }: GameWrapperProps) {
   return (
     <div>
       {/* Themed game header */}
-      <div style={{
+      <div data-game-header style={{
         background: theme.gradient,
         padding: '24px',
         marginBottom: '24px',
@@ -526,7 +625,7 @@ function GameWrapper({ theme, children }: GameWrapperProps) {
           <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', margin: 0, letterSpacing: '-0.3px' }}>
             {theme.title}
           </h2>
-          <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.8)', margin: '4px 0 0 0' }}>
+          <p style={{ fontSize: '14px', color: '#ffffff', margin: '4px 0 0 0' }}>
             Adapted to your accessibility profile
           </p>
         </div>
@@ -555,24 +654,25 @@ function GameCard({ card, onPlay }: { card: GameCardInfo; onPlay: () => void }) 
           {card.emoji}
         </div>
         <div style={{ flex: 1 }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 700, margin: 0, color: '#1a1a1a' }}>{card.title}</h3>
+          <h3 style={{ fontSize: '18px', fontWeight: 700, margin: 0, color: 'var(--text)' }}>{card.title}</h3>
           <span style={{
-            display: 'inline-block', fontSize: '11px', fontWeight: 700, padding: '2px 8px', marginTop: '3px',
+            display: 'inline-block', fontSize: '14px', fontWeight: 700, padding: '2px 8px', marginTop: '3px',
             borderRadius: '10px', color: '#fff', backgroundColor: card.difficultyColor, letterSpacing: '0.3px',
           }}>
             {card.difficulty}
           </span>
         </div>
       </div>
-      <p style={{ fontSize: '14px', color: '#555', lineHeight: 1.5, margin: 0, flex: 1 }}>{card.description}</p>
+      <p style={{ fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0, flex: 1 }}>{card.description}</p>
       <button
         type="button"
         onClick={onPlay}
         aria-label={`Play ${card.title}`}
+        data-focus-key={`card-${card.view}`}
         style={{
           padding: '10px 0', fontSize: '15px', fontWeight: 700,
           color: '#fff',
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          background: 'linear-gradient(135deg, #4f5bd5 0%, #764ba2 100%)',
           border: 'none', borderRadius: '10px', cursor: 'pointer',
           boxShadow: '0 2px 10px rgba(102,126,234,0.25)',
           transition: 'box-shadow 0.2s ease, transform 0.15s ease',
@@ -639,7 +739,7 @@ function A11yBackgroundIcons({ icons }: { icons: ScatteredIcon[] }) {
             top: `${item.y}%`,
             width: item.size,
             height: item.size,
-            color: '#667eea',
+            color: 'var(--link)',
             '--drift-duration': `${item.duration}s`,
             '--drift-delay': `${item.delay}s`,
           } as CSSProperties}
@@ -659,20 +759,20 @@ const profileBannerStyle: CSSProperties = {
   padding: '10px 16px',
   margin: '16px 24px',
   borderRadius: '8px',
-  backgroundColor: '#e8f5e9',
-  color: '#1b5e20',
-  border: '1px solid #a5d6a7',
+  backgroundColor: 'var(--surface-success)',
+  color: 'var(--text-success)',
+  border: '1px solid var(--border-success)',
 };
 
 const utilNavTitleStyle: CSSProperties = {
   fontWeight: 700,
-  color: '#667eea',
+  color: 'var(--link)',
   fontSize: '16px',
   marginBottom: '3px',
 };
 
 const utilNavDescStyle: CSSProperties = {
-  color: '#555',
-  fontSize: '13px',
+  color: 'var(--text-muted)',
+  fontSize: '14px',
   lineHeight: 1.4,
 };
