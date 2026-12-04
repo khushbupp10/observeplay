@@ -326,7 +326,7 @@ export function OnboardingGame({ onGenerateProfile, onSaveProfile }: OnboardingG
   const canGoBack = stepIndex > 0 && currentStep !== 'results';
 
   return (
-    <main ref={mainRef} tabIndex={-1} style={mainStyle} aria-labelledby={headingId}>
+    <main ref={mainRef} tabIndex={-1} className="theme-light" style={mainStyle} aria-labelledby={headingId}>
       <h1 id={headingId}>Accessibility Onboarding</h1>
 
       {/* Accessible progress indicator */}
@@ -630,7 +630,7 @@ function VisualStep({ state, onResponse, onComplete, onSkip }: VisualStepProps) 
           Can you comfortably read the text below? ({state.currentSizeIndex + 1} of {TEXT_SIZES.length})
         </p>
         <div style={visualSampleStyle}>
-          <p style={{ fontSize: `${size}px`, color: '#1a1a1a', margin: '16px 0' }}>
+          <p style={{ fontSize: `${size}px`, color: 'var(--text)', margin: '16px 0' }}>
             The quick brown fox jumps over the lazy dog.
           </p>
           <p style={sampleMetaStyle}>Text size: {size}px</p>
@@ -1108,7 +1108,12 @@ const mainStyle: React.CSSProperties = {
   margin: '0 auto',
   padding: '24px 16px',
   fontFamily: 'system-ui, -apple-system, sans-serif',
-  color: '#1a1a1a',
+  color: 'var(--text)',
+  // Always a light surface: inner colours and the visual-assessment stimuli are
+  // calibrated against white, so participants see identical contrast in either theme.
+  backgroundColor: 'var(--surface)',
+  colorScheme: 'light',
+  borderRadius: '12px',
   lineHeight: 1.6,
   outline: 'none',
 };
@@ -1129,21 +1134,21 @@ const statusBannerStyle: React.CSSProperties = {
   padding: '8px 12px',
   marginBottom: '16px',
   borderRadius: '4px',
-  backgroundColor: '#e8f5e9',
-  color: '#1b5e20',
-  border: '1px solid #a5d6a7',
+  backgroundColor: 'var(--surface-success)',
+  color: 'var(--text-success)',
+  border: '1px solid var(--border-success)',
   fontSize: '14px',
 };
 
 const paragraphStyle: React.CSSProperties = {
   fontSize: '16px',
-  color: '#333',
+  color: 'var(--text)',
   marginBottom: '12px',
 };
 
 const listStyle: React.CSSProperties = {
   fontSize: '15px',
-  color: '#444',
+  color: 'var(--text-muted)',
   marginBottom: '20px',
   paddingLeft: '24px',
 };
@@ -1153,7 +1158,7 @@ const primaryButtonStyle: React.CSSProperties = {
   fontSize: '16px',
   fontWeight: 600,
   color: '#fff',
-  backgroundColor: '#1a73e8',
+  backgroundColor: 'var(--accent)',
   border: 'none',
   borderRadius: '6px',
   cursor: 'pointer',
@@ -1165,9 +1170,9 @@ const secondaryButtonStyle: React.CSSProperties = {
   padding: '12px 24px',
   fontSize: '16px',
   fontWeight: 500,
-  color: '#333',
-  backgroundColor: '#e0e0e0',
-  border: '1px solid #bbb',
+  color: 'var(--text)',
+  backgroundColor: 'var(--surface-3)',
+  border: '2px solid var(--border-strong)',
   borderRadius: '6px',
   cursor: 'pointer',
   minWidth: '44px',
@@ -1178,9 +1183,9 @@ const tertiaryButtonStyle: React.CSSProperties = {
   padding: '12px 24px',
   fontSize: '16px',
   fontWeight: 500,
-  color: '#1a73e8',
-  backgroundColor: '#f5f9ff',
-  border: '1px solid #90caf9',
+  color: 'var(--link)',
+  backgroundColor: 'var(--surface-info)',
+  border: '1px solid var(--border-info)',
   borderRadius: '6px',
   cursor: 'pointer',
   minWidth: '44px',
@@ -1191,28 +1196,28 @@ const preferenceFieldsetStyle: React.CSSProperties = {
   marginBottom: '18px',
   border: '1px solid #dbe6f9',
   borderRadius: '8px',
-  backgroundColor: '#f7fbff',
+  backgroundColor: 'var(--surface-info)',
   padding: '12px 14px',
 };
 
 const preferenceLegendStyle: React.CSSProperties = {
   fontSize: '14px',
   fontWeight: 600,
-  color: '#1a73e8',
+  color: 'var(--link)',
   padding: '0 6px',
 };
 
 const preferenceLabelStyle: React.CSSProperties = {
   display: 'block',
   fontSize: '14px',
-  color: '#333',
+  color: 'var(--text)',
   marginBottom: '8px',
 };
 
 const backButtonStyle: React.CSSProperties = {
   padding: '8px 16px',
   fontSize: '14px',
-  color: '#1a73e8',
+  color: 'var(--link)',
   backgroundColor: 'transparent',
   border: 'none',
   cursor: 'pointer',
@@ -1232,7 +1237,7 @@ const progressContainerStyle: React.CSSProperties = {
   justifyContent: 'space-between',
   marginBottom: '24px',
   padding: '12px 0',
-  borderBottom: '1px solid #ddd',
+  borderBottom: '1px solid var(--border)',
 };
 
 const progressStepStyle = (index: number, currentIndex: number): React.CSSProperties => ({
@@ -1241,7 +1246,6 @@ const progressStepStyle = (index: number, currentIndex: number): React.CSSProper
   alignItems: 'center',
   gap: '4px',
   flex: 1,
-  opacity: index <= currentIndex ? 1 : 0.5,
 });
 
 const progressDotStyle = (index: number, currentIndex: number): React.CSSProperties => ({
@@ -1253,14 +1257,14 @@ const progressDotStyle = (index: number, currentIndex: number): React.CSSPropert
   justifyContent: 'center',
   fontSize: '14px',
   fontWeight: 600,
-  color: index <= currentIndex ? '#fff' : '#666',
+  color: index <= currentIndex ? '#fff' : '#333',
   backgroundColor: index < currentIndex ? '#2e7d32' : index === currentIndex ? '#1a73e8' : '#ccc',
 });
 
 const progressLabelStyle = (index: number, currentIndex: number): React.CSSProperties => ({
-  fontSize: '12px',
+  fontSize: '14px',
   fontWeight: index === currentIndex ? 600 : 400,
-  color: index <= currentIndex ? '#1a1a1a' : '#888',
+  color: index <= currentIndex ? 'var(--text)' : '#595959',
   textAlign: 'center',
 });
 
@@ -1269,9 +1273,9 @@ const targetAreaStyle: React.CSSProperties = {
   flexWrap: 'wrap',
   gap: '16px',
   padding: '24px',
-  border: '2px solid #ddd',
+  border: '2px solid var(--border)',
   borderRadius: '8px',
-  backgroundColor: '#fafafa',
+  backgroundColor: 'var(--surface-2)',
   minHeight: '120px',
   justifyContent: 'center',
   alignItems: 'center',
@@ -1283,9 +1287,9 @@ const targetButtonStyle = (isActive: boolean, isHit: boolean): React.CSSProperti
   borderRadius: '8px',
   fontSize: '20px',
   fontWeight: 700,
-  border: isActive ? '3px solid #1a73e8' : '2px solid #ccc',
+  border: isActive ? '3px solid #1557b0' : '2px solid #767676',
   backgroundColor: isHit ? '#c8e6c9' : isActive ? '#e3f2fd' : '#f5f5f5',
-  color: isHit ? '#2e7d32' : isActive ? '#1a73e8' : '#999',
+  color: isHit ? 'var(--text-success)' : isActive ? 'var(--link)' : '#595959',
   cursor: isActive ? 'pointer' : 'default',
   transition: 'all 0.15s ease',
   minWidth: '44px',
@@ -1294,24 +1298,24 @@ const targetButtonStyle = (isActive: boolean, isHit: boolean): React.CSSProperti
 
 const visualSampleStyle: React.CSSProperties = {
   padding: '24px',
-  border: '1px solid #ddd',
+  border: '1px solid var(--border)',
   borderRadius: '8px',
   marginBottom: '16px',
-  backgroundColor: '#fff',
+  backgroundColor: 'var(--surface)',
 };
 
 const sampleMetaStyle: React.CSSProperties = {
-  fontSize: '13px',
-  color: '#666',
+  fontSize: '14px',
+  color: 'var(--text-muted)',
   fontStyle: 'italic',
 };
 
 const profileSectionStyle: React.CSSProperties = {
   marginBottom: '24px',
   padding: '16px',
-  border: '1px solid #ddd',
+  border: '1px solid var(--border)',
   borderRadius: '8px',
-  backgroundColor: '#fafafa',
+  backgroundColor: 'var(--surface-2)',
 };
 
 const fieldRowStyle: React.CSSProperties = {
@@ -1319,7 +1323,7 @@ const fieldRowStyle: React.CSSProperties = {
   justifyContent: 'space-between',
   alignItems: 'center',
   padding: '8px 0',
-  borderBottom: '1px solid #eee',
+  borderBottom: '1px solid var(--border)',
   gap: '12px',
   flexWrap: 'wrap',
 };
@@ -1327,13 +1331,13 @@ const fieldRowStyle: React.CSSProperties = {
 const fieldLabelStyle: React.CSSProperties = {
   fontSize: '14px',
   fontWeight: 500,
-  color: '#333',
+  color: 'var(--text)',
   minWidth: '180px',
 };
 
 const fieldValueStyle: React.CSSProperties = {
   fontSize: '14px',
-  color: '#555',
+  color: 'var(--text-muted)',
 };
 
 const fieldInputWrapStyle: React.CSSProperties = {
@@ -1346,14 +1350,14 @@ const numberInputStyle: React.CSSProperties = {
   width: '80px',
   padding: '6px 8px',
   fontSize: '14px',
-  border: '1px solid #ccc',
+  border: '1px solid var(--border)',
   borderRadius: '4px',
 };
 
 const selectStyle: React.CSSProperties = {
   padding: '6px 8px',
   fontSize: '14px',
-  border: '1px solid #ccc',
+  border: '1px solid var(--border)',
   borderRadius: '4px',
   minWidth: '120px',
 };

@@ -2,8 +2,10 @@
 
 import { useState, useCallback, useEffect, useRef, useId, useMemo } from 'react';
 import type { AccessibilityProfile } from '../types/player';
+import { GridRows } from './GridRows';
 import { recordAdaptationTelemetry } from '../utils/adaptation-telemetry';
 import { getProfileAudioVolume } from '../utils/audio-volume';
+import { useGameFocus } from '../utils/use-game-focus';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -144,6 +146,7 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
   const [matchedCount, setMatchedCount] = useState(0);
   const [gameStarted, setGameStarted] = useState(false);
   const [gameComplete, setGameComplete] = useState(false);
+  const { againRef } = useGameFocus(false, gameComplete);
   const [startTime, setStartTime] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
@@ -361,10 +364,10 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
         }
       `}</style>
 
-      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: '#1a1a1a' }}>
+      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: 'var(--text)' }}>
         Memory Match
       </h2>
-      <p style={{ fontSize: '15px', color: '#555', marginBottom: '16px' }}>
+      <p style={{ fontSize: '15px', color: 'var(--text-muted)', marginBottom: '16px' }}>
         Find all matching pairs. Click or press Enter/Space on a card to flip it. Use arrow keys to navigate the grid.
         {adaptations.showLabels && ' Card names are shown for accessibility.'}
       </p>
@@ -376,13 +379,13 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
 
       {/* Visible status */}
       {statusMessage && !gameComplete && (
-        <p style={{ padding: '8px 12px', marginBottom: '12px', borderRadius: '4px', backgroundColor: '#e3f2fd', color: '#0d47a1', fontSize: '14px', border: '1px solid #90caf9' }}>
+        <p style={{ padding: '8px 12px', marginBottom: '12px', borderRadius: '4px', backgroundColor: 'var(--surface-info)', color: 'var(--text-info)', fontSize: '14px', border: '1px solid var(--border-info)' }}>
           {statusMessage}
         </p>
       )}
 
       {/* Score bar */}
-      <div style={{ display: 'flex', gap: '24px', marginBottom: '16px', fontSize: '15px', color: '#333', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '24px', marginBottom: '16px', fontSize: '15px', color: 'var(--text)', flexWrap: 'wrap' }}>
         <span>Moves: <strong>{moves}</strong></span>
         <span>Matched: <strong>{matchedCount}/{totalPairs}</strong></span>
         <span>Time: <strong>{formatTime(elapsedMs)}</strong></span>
@@ -396,10 +399,10 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
             marginBottom: '16px',
             padding: '12px 14px',
             borderRadius: '8px',
-            backgroundColor: '#f3f7ff',
-            border: '1px solid #90caf9',
+            backgroundColor: 'var(--surface-info)',
+            border: '1px solid var(--border-info)',
             fontSize: '14px',
-            color: '#0d47a1',
+            color: 'var(--text-info)',
           }}
         >
           <h3 style={{ fontSize: '15px', margin: '0 0 8px 0', fontWeight: 600 }}>Session adaptation log</h3>
@@ -431,10 +434,10 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
 
       {/* Game complete banner */}
       {gameComplete && (
-        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: '#e8f5e9', border: '2px solid #4caf50', textAlign: 'center' }}>
-          <p style={{ fontSize: '20px', fontWeight: 700, color: '#2e7d32', margin: '0 0 8px 0' }}>🎉 You Win!</p>
-          <p style={{ fontSize: '15px', color: '#333', margin: '0 0 12px 0' }}>{moves} moves in {formatTime(elapsedMs)}</p>
-          <button type="button" onClick={handleRestart} style={restartButtonStyle}>Play Again</button>
+        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: 'var(--surface-success)', border: '2px solid var(--border-success)', textAlign: 'center' }}>
+          <p style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-success)', margin: '0 0 8px 0' }}>🎉 You Win!</p>
+          <p style={{ fontSize: '15px', color: 'var(--text)', margin: '0 0 12px 0' }}>{moves} moves in {formatTime(elapsedMs)}</p>
+          <button ref={againRef} type="button" onClick={handleRestart} style={restartButtonStyle}>Play Again</button>
         </div>
       )}
 
@@ -452,8 +455,8 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
         <div style={{
           padding: '6px 12px', marginBottom: '8px', borderRadius: '4px', textAlign: 'center',
           fontWeight: 600, fontSize: '14px',
-          backgroundColor: flashEffect === 'match' ? '#e8f5e9' : flashEffect === 'mismatch' ? '#fdecea' : '#fff8e1',
-          color: flashEffect === 'match' ? '#2e7d32' : flashEffect === 'mismatch' ? '#c62828' : '#f57f17',
+          backgroundColor: flashEffect === 'match' ? 'var(--surface-success)' : flashEffect === 'mismatch' ? '#fdecea' : '#fff8e1',
+          color: flashEffect === 'match' ? 'var(--text-success)' : flashEffect === 'mismatch' ? 'var(--text-error)' : '#f57f17',
           border: `2px solid ${flashEffect === 'match' ? '#4caf50' : flashEffect === 'mismatch' ? '#f44336' : '#ffc107'}`,
         }}>
           {flashEffect === 'match' && '✅ Match!'}
@@ -477,7 +480,7 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
           borderRadius: '12px',
           position: 'relative',
           backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 40px, rgba(0,0,0,0.015) 40px, rgba(0,0,0,0.015) 80px)',
-          backgroundColor: '#fafafa',
+          backgroundColor: 'var(--surface-2)',
         }}
       >
         {/* Decorative card suit watermark */}
@@ -490,6 +493,7 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
           {'♠♥♦♣'.repeat(20).split('').map((s, i) => <span key={i}>{s}</span>)}
         </div>
 
+        <GridRows cols={adaptations.cols}>
         {cards.map((card, index) => {
           const isRevealed = card.flipped || card.matched;
           return (
@@ -528,7 +532,7 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
                 <>
                   <span aria-hidden="true">{card.emoji}</span>
                   {adaptations.showLabels && (
-                    <span style={{ fontSize: '11px', color: '#333', marginTop: '2px', fontWeight: 500 }}>{card.label}</span>
+                    <span style={{ fontSize: '14px', color: 'var(--text)', marginTop: '2px', fontWeight: 500 }}>{card.label}</span>
                   )}
                 </>
               ) : (
@@ -537,6 +541,7 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
             </button>
           );
         })}
+        </GridRows>
       </div>
 
       {/* Restart button */}
@@ -552,19 +557,19 @@ export function MemoryGame({ profile, onGameComplete }: MemoryGameProps) {
           aria-live="polite"
           style={{
             marginTop: '16px', padding: '10px 14px', borderRadius: '8px',
-            backgroundColor: '#f5f5f5', border: '1px solid #e0e0e0',
+            backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)',
             maxHeight: '120px', overflowY: 'auto',
           }}
         >
-          <p style={{ fontSize: '12px', fontWeight: 600, color: '#666', margin: '0 0 6px 0' }}>Sound Transcript</p>
+          <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)', margin: '0 0 6px 0' }}>Sound Transcript</p>
           {soundEvents.map(ev => (
-            <p key={ev.id} style={{ fontSize: '13px', color: '#333', margin: '2px 0' }}>{ev.text}</p>
+            <p key={ev.id} style={{ fontSize: '14px', color: 'var(--text)', margin: '2px 0' }}>{ev.text}</p>
           ))}
         </div>
       )}
 
       {/* Accessibility info */}
-      <details style={{ marginTop: '16px', fontSize: '13px', color: '#666' }}>
+      <details style={{ marginTop: '16px', fontSize: '14px', color: 'var(--text-muted)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 500 }}>Accessibility Adaptations Applied</summary>
         <ul style={{ marginTop: '8px', paddingLeft: '20px', lineHeight: 1.8 }}>
           <li>Pairs: {adaptations.pairCount} (based on cognitive preferences)</li>
@@ -600,7 +605,7 @@ const srOnly: React.CSSProperties = {
 
 const restartButtonStyle: React.CSSProperties = {
   padding: '12px 24px', fontSize: '16px', fontWeight: 600, color: '#fff',
-  backgroundColor: '#1a73e8', border: 'none', borderRadius: '6px', cursor: 'pointer',
+  backgroundColor: 'var(--accent)', border: 'none', borderRadius: '6px', cursor: 'pointer',
 };
 
 export default MemoryGame;

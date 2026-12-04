@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useEffect, useRef, useId } from 'react';
 import type { AccessibilityProfile } from '../types/player';
+import { GridRows } from './GridRows';
 import { getProfileAudioVolume } from '../utils/audio-volume';
+import { useGameFocus } from '../utils/use-game-focus';
 
 export interface ReactionGameProps {
   profile: AccessibilityProfile;
@@ -19,7 +21,8 @@ interface Target {
 const GRID_COLS = 3;
 const GRID_ROWS = 2;
 const GRID_POSITIONS = GRID_COLS * GRID_ROWS; // 6 positions
-const COLORS_NORMAL = ['#e53935', '#43a047', '#1e88e5', '#fb8c00', '#8e24aa', '#00acc1'];
+// Each colour keeps 3:1+ against the board and 4.5:1+ with white numbers (WCAG 1.4.3, 1.4.11)
+const COLORS_NORMAL = ['#c62828', '#2e7d32', '#1565c0', '#a84300', '#6a1b9a', '#00695c'];
 const COLORS_HIGH_CONTRAST = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
 const GAME_DURATION_MS = 30000;
 
@@ -75,10 +78,13 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
   const colors = adapt.highContrast ? COLORS_HIGH_CONTRAST : COLORS_NORMAL;
 
   const [targets, setTargets] = useState<Target[]>([]);
+  const targetsRef = useRef<Target[]>([]);
+  targetsRef.current = targets;
   const [score, setScore] = useState(0);
   const [misses, setMisses] = useState(0);
   const [reactionTimes, setReactionTimes] = useState<number[]>([]);
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const { boardRef, againRef } = useGameFocus(gameState === 'playing', gameState === 'done');
   const [timeLeft, setTimeLeft] = useState(GAME_DURATION_MS);
   const [statusMessage, setStatusMessage] = useState('');
   const [flashEffect, setFlashEffect] = useState<'hit' | 'miss' | null>(null);
@@ -114,46 +120,44 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
     if (gameState !== 'playing' || adapt.isRelaxedMode || adapt.displayDurationMs === 0) return;
     const interval = setInterval(() => {
       const now = Date.now();
-      setTargets(prev => {
-        const expired = prev.filter(t => now - t.spawnedAt > adapt.displayDurationMs);
-        if (expired.length > 0) {
-          setMisses(m => m + expired.length);
-          if (adapt.audioEnabled) { soundRef.current?.miss(); }
-          else { addSoundEvent('🔊 Miss buzz'); }
-          if (adapt.enhancedVisual) setFlashEffect('miss');
-          const posNames = expired.map(t => t.position + 1).join(', ');
-          setStatusMessage(`Missed target${expired.length > 1 ? 's' : ''} at position ${posNames}!`);
-        }
-        return prev.filter(t => now - t.spawnedAt <= adapt.displayDurationMs);
-      });
+      const expired = targetsRef.current.filter(t => now - t.spawnedAt > adapt.displayDurationMs);
+      if (expired.length === 0) return;
+      const expiredIds = new Set(expired.map(t => t.id));
+      setTargets(prev => prev.filter(t => !expiredIds.has(t.id)));
+      setMisses(m => m + expired.length);
+      if (adapt.audioEnabled) { soundRef.current?.miss(); }
+      else { addSoundEvent('🔊 Miss buzz'); }
+      if (adapt.enhancedVisual) setFlashEffect('miss');
+      const posNames = expired.map(t => t.position + 1).join(', ');
+      setStatusMessage(`Missed target${expired.length > 1 ? 's' : ''} at position ${posNames}!`);
     }, 200);
     return () => clearInterval(interval);
   }, [gameState, adapt.displayDurationMs, adapt.audioEnabled, adapt.enhancedVisual, adapt.isRelaxedMode, addSoundEvent]);
 
   const spawnTarget = useCallback(() => {
-    setTargets(prev => {
-      if (prev.length >= adapt.maxSimultaneous) return prev;
-      const occupied = new Set(prev.map(t => t.position));
-      const available = Array.from({ length: GRID_POSITIONS }, (_, i) => i).filter(i => !occupied.has(i));
-      if (available.length === 0) return prev;
-      const position = available[Math.floor(Math.random() * available.length)];
-      const t: Target = {
-        id: nextIdRef.current++,
-        position,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        spawnedAt: Date.now(),
-      };
-      if (adapt.audioEnabled) { soundRef.current?.appear(); }
-      else { addSoundEvent(`🔊 Target pop at position ${position + 1}`); }
-      setStatusMessage(`Target in position ${position + 1}! Press ${position + 1} to hit.`);
-      return [...prev, t];
-    });
+    const current = targetsRef.current;
+    if (current.length >= adapt.maxSimultaneous) return;
+    const occupied = new Set(current.map(t => t.position));
+    const available = Array.from({ length: GRID_POSITIONS }, (_, i) => i).filter(i => !occupied.has(i));
+    if (available.length === 0) return;
+    const position = available[Math.floor(Math.random() * available.length)];
+    const t: Target = {
+      id: nextIdRef.current++,
+      position,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      spawnedAt: Date.now(),
+    };
+    targetsRef.current = [...current, t];
+    setTargets(prev => [...prev, t]);
+    if (adapt.audioEnabled) { soundRef.current?.appear(); }
+    else { addSoundEvent(`🔊 Target pop at position ${position + 1}`); }
+    setStatusMessage(`Target in position ${position + 1}! Press ${position + 1} to hit.`);
   }, [adapt.maxSimultaneous, adapt.audioEnabled, colors, addSoundEvent]);
 
   const RELAXED_TARGET_COUNT = 10;
 
   const startGame = useCallback(() => {
-    setScore(0); setMisses(0); setReactionTimes([]); setTargets([]);
+    setScore(0); setMisses(0); setReactionTimes([]); setTargets([]); targetsRef.current = [];
     setGameState('playing'); setTimeLeft(adapt.isRelaxedMode ? 0 : GAME_DURATION_MS);
     startTimeRef.current = Date.now(); nextIdRef.current = 0;
     setSoundEvents([]);
@@ -193,29 +197,27 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
     };
   }, []);
 
+  // Side effects stay outside state updaters: React may run updaters twice
+  // (StrictMode), which previously double-counted hits and reaction times.
   const handleHit = useCallback((position: number) => {
-    setTargets(prev => {
-      const t = prev.find(x => x.position === position);
-      if (!t) return prev;
-      const rt = Date.now() - t.spawnedAt;
-      setReactionTimes(rts => [...rts, rt]);
-      setScore(s => {
-        const newScore = s + 1;
-        if (adapt.isRelaxedMode && newScore >= RELAXED_TARGET_COUNT) {
-          setGameState('done');
-        }
-        return newScore;
-      });
-      if (adapt.audioEnabled) { soundRef.current?.hit(); }
-      else { addSoundEvent(`🔊 Hit chime at position ${position + 1}`); }
-      setFlashEffect('hit');
-      setStatusMessage(`Hit at position ${position + 1}! Reaction: ${rt}ms.`);
-      if (adapt.isRelaxedMode) {
-        setTimeout(() => spawnTarget(), 500);
-      }
-      return prev.filter(x => x.id !== t.id);
-    });
-  }, [adapt.audioEnabled, adapt.isRelaxedMode, addSoundEvent, spawnTarget]);
+    const t = targets.find(x => x.position === position);
+    if (!t) return;
+    const rt = Date.now() - t.spawnedAt;
+    setTargets(prev => prev.filter(x => x.id !== t.id));
+    setReactionTimes(rts => [...rts, rt]);
+    const newScore = score + 1;
+    setScore(newScore);
+    if (adapt.isRelaxedMode && newScore >= RELAXED_TARGET_COUNT) {
+      setGameState('done');
+    }
+    if (adapt.audioEnabled) { soundRef.current?.hit(); }
+    else { addSoundEvent(`🔊 Hit chime at position ${position + 1}`); }
+    setFlashEffect('hit');
+    setStatusMessage(`Hit at position ${position + 1}! Reaction: ${rt}ms.`);
+    if (adapt.isRelaxedMode) {
+      setTimeout(() => spawnTarget(), 500);
+    }
+  }, [targets, score, adapt.audioEnabled, adapt.isRelaxedMode, addSoundEvent, spawnTarget]);
 
   // Keyboard handler for number keys
   const handleGridKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -250,8 +252,8 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
         }
       `}</style>
 
-      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: '#1a1a1a' }}>Reaction Speed</h2>
-      <p style={{ fontSize: '15px', color: '#555', marginBottom: '16px' }}>
+      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: 'var(--text)' }}>Reaction Speed</h2>
+      <p style={{ fontSize: '15px', color: 'var(--text-muted)', marginBottom: '16px' }}>
         Hit targets as they appear in the grid. Click the position or press number keys 1-6.
       </p>
       <div id={statusId} aria-live="assertive" aria-atomic="true" role="status" style={srOnly}>{statusMessage}</div>
@@ -260,15 +262,15 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
         <div aria-hidden="true" style={{
           padding: '6px 12px', marginBottom: '8px', borderRadius: '4px', textAlign: 'center',
           fontWeight: 600, fontSize: '14px',
-          backgroundColor: flashEffect === 'hit' ? '#e8f5e9' : '#fdecea',
-          color: flashEffect === 'hit' ? '#2e7d32' : '#c62828',
+          backgroundColor: flashEffect === 'hit' ? 'var(--surface-success)' : '#fdecea',
+          color: flashEffect === 'hit' ? 'var(--text-success)' : 'var(--text-error)',
           border: `2px solid ${flashEffect === 'hit' ? '#4caf50' : '#f44336'}`,
         }}>
           {flashEffect === 'hit' ? '✅ Hit!' : '❌ Missed!'}
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '20px', marginBottom: '12px', fontSize: '15px', color: '#333', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '20px', marginBottom: '12px', fontSize: '15px', color: 'var(--text)', flexWrap: 'wrap' }}>
         <span>Hits: <strong>{score}</strong></span>
         <span>Misses: <strong>{misses}</strong></span>
         <span>Avg Reaction: <strong>{avgReaction}ms</strong></span>
@@ -293,15 +295,16 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
       )}
 
       {gameState === 'done' && (
-        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: '#e8f5e9', border: '2px solid #4caf50', textAlign: 'center' }}>
-          <p style={{ fontSize: '20px', fontWeight: 700, color: '#2e7d32', margin: '0 0 8px 0' }}>🎯 Game Over!</p>
-          <p style={{ fontSize: '15px', color: '#333', margin: '0 0 4px 0' }}>Hits: {score} | Misses: {misses} | Avg Reaction: {avgReaction}ms</p>
-          <button type="button" onClick={startGame} style={{ ...actionBtnStyle, marginTop: '12px' }}>Play Again</button>
+        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: 'var(--surface-success)', border: '2px solid var(--border-success)', textAlign: 'center' }}>
+          <p style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-success)', margin: '0 0 8px 0' }}>🎯 Game Over!</p>
+          <p style={{ fontSize: '15px', color: 'var(--text)', margin: '0 0 4px 0' }}>Hits: {score} | Misses: {misses} | Avg Reaction: {avgReaction}ms</p>
+          <button ref={againRef} type="button" onClick={startGame} style={{ ...actionBtnStyle, marginTop: '12px' }}>Play Again</button>
         </div>
       )}
 
       {/* Numbered grid — accessible for blind players via number keys */}
       <div
+        ref={(el) => { boardRef.current = el; }}
         role="grid"
         aria-label={`Reaction game grid, ${GRID_COLS} columns by ${GRID_ROWS} rows. Press number keys 1-6 to hit targets by position.`}
         tabIndex={0}
@@ -314,7 +317,7 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
           padding: '16px',
           borderRadius: '12px',
           backgroundColor: adapt.highContrast ? '#000' : '#f0f4f8',
-          border: `2px solid ${adapt.highContrast ? '#fff' : '#ccc'}`,
+          border: `2px solid ${adapt.highContrast ? '#fff' : '#767676'}`,
           position: 'relative',
           outline: 'none',
           backgroundImage: gameState === 'playing'
@@ -322,6 +325,7 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
             : 'none',
         }}
       >
+        <GridRows cols={GRID_COLS}>
         {Array.from({ length: GRID_POSITIONS }, (_, pos) => {
           const target = hasTarget(pos);
           return (
@@ -347,7 +351,7 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
                   : (adapt.highContrast ? '#1a1a1a' : '#e8e8e8'),
                 border: target
                   ? `3px solid ${adapt.highContrast ? '#fff' : 'rgba(0,0,0,0.2)'}`
-                  : `2px dashed ${adapt.highContrast ? '#555' : '#ccc'}`,
+                  : `2px dashed ${adapt.highContrast ? '#ffffff' : '#767676'}`,
                 cursor: gameState === 'playing' && target ? 'pointer' : 'default',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                 outline: 'none',
@@ -359,36 +363,37 @@ export function ReactionGame({ profile, onGameComplete }: ReactionGameProps) {
                 aria-hidden="true"
                 style={{
                   fontSize: '16px', fontWeight: 700,
-                  color: target ? '#fff' : (adapt.highContrast ? '#888' : '#999'),
+                  color: target ? '#fff' : (adapt.highContrast ? '#cccccc' : '#555555'),
                 }}
               >
                 {pos + 1}
               </span>
               {target && (
-                <span aria-hidden="true" style={{ fontSize: '10px', color: '#fff', opacity: 0.8, marginTop: '2px' }}>
+                <span aria-hidden="true" style={{ fontSize: '14px', color: '#fff', opacity: 0.8, marginTop: '2px' }}>
                   HIT!
                 </span>
               )}
             </button>
           );
         })}
+        </GridRows>
       </div>
 
       {/* Sound Transcript panel for deaf players */}
       {profile.hearingCapability === 'none' && soundEvents.length > 0 && (
         <div role="log" aria-label="Sound transcript" aria-live="polite" style={{
           marginTop: '16px', padding: '10px 14px', borderRadius: '8px',
-          backgroundColor: '#f5f5f5', border: '1px solid #e0e0e0',
+          backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)',
           maxHeight: '120px', overflowY: 'auto',
         }}>
-          <p style={{ fontSize: '12px', fontWeight: 600, color: '#666', margin: '0 0 6px 0' }}>Sound Transcript</p>
+          <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)', margin: '0 0 6px 0' }}>Sound Transcript</p>
           {soundEvents.map(ev => (
-            <p key={ev.id} style={{ fontSize: '13px', color: '#333', margin: '2px 0' }}>{ev.text}</p>
+            <p key={ev.id} style={{ fontSize: '14px', color: 'var(--text)', margin: '2px 0' }}>{ev.text}</p>
           ))}
         </div>
       )}
 
-      <details style={{ marginTop: '16px', fontSize: '13px', color: '#666' }}>
+      <details style={{ marginTop: '16px', fontSize: '14px', color: 'var(--text-muted)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 500 }}>Accessibility Adaptations Applied</summary>
         <ul style={{ marginTop: '8px', paddingLeft: '20px', lineHeight: 1.8 }}>
           <li>Grid: {GRID_COLS}×{GRID_ROWS} numbered positions (keyboard accessible via 1-6)</li>
@@ -417,7 +422,7 @@ const srOnly: React.CSSProperties = {
 
 const actionBtnStyle: React.CSSProperties = {
   padding: '12px 24px', fontSize: '16px', fontWeight: 600, color: '#fff',
-  backgroundColor: '#1a73e8', border: 'none', borderRadius: '6px', cursor: 'pointer',
+  backgroundColor: 'var(--accent)', border: 'none', borderRadius: '6px', cursor: 'pointer',
 };
 
 export default ReactionGame;

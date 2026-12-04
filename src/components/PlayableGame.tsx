@@ -93,7 +93,7 @@ function ScoreBar({ score, message }: { score: number; message?: string }) {
   return (
     <div style={scoreBarStyle} aria-live="polite">
       <span style={{ fontWeight: 700 }}>Score: {score}</span>
-      {message && <span style={{ marginLeft: '12px', color: '#555' }}>{message}</span>}
+      {message && <span style={{ marginLeft: '12px', color: 'var(--text-muted)' }}>{message}</span>}
     </div>
   );
 }
@@ -242,7 +242,7 @@ function AdventureGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec
       <div style={roomStyle}>
         <div style={{ fontSize: '40px', textAlign: 'center' }} aria-hidden="true">{room.emoji}</div>
         <h3 style={{ fontSize: '20px', fontWeight: 700, margin: '8px 0 4px', textAlign: 'center' }}>{room.name}</h3>
-        <p style={{ fontSize: '15px', color: '#555', textAlign: 'center', margin: '0 0 12px' }}>{room.description}</p>
+        <p style={{ fontSize: '15px', color: 'var(--text-muted)', textAlign: 'center', margin: '0 0 12px' }}>{room.description}</p>
 
         {room.items.length > 0 && (
           <div style={{ marginBottom: '12px' }}>
@@ -276,7 +276,7 @@ function AdventureGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec
       )}
 
       <div style={logStyle} aria-live="polite" aria-label="Adventure log">
-        {log.map((entry, i) => <p key={i} style={{ margin: '2px 0', fontSize: '13px', color: i === log.length - 1 ? '#1a1a1a' : '#888' }}>{entry}</p>)}
+        {log.map((entry, i) => <p key={i} style={{ margin: '2px 0', fontSize: '14px', color: i === log.length - 1 ? 'var(--text)' : 'var(--text-muted)' }}>{entry}</p>)}
       </div>
     </div>
   );
@@ -286,7 +286,7 @@ function AdventureGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec
 // PUZZLE — tile matching grid
 // =====================================================================
 
-const TILE_COLORS = ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00acc1'];
+const TILE_COLORS = ['#c62828', '#1565c0', '#2e7d32', '#a84300', '#6a1b9a', '#00695c'];
 const TILE_LABELS = ['Red', 'Blue', 'Green', 'Orange', 'Purple', 'Teal'];
 
 function PuzzleGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec; onScoreChange?: (n: number) => void; onGameComplete?: (n: number) => void }) {
@@ -358,7 +358,7 @@ function PuzzleGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec; o
       <p style={{ fontSize: '15px', fontWeight: 600, margin: '0 0 4px' }}>
         {spec.title}
       </p>
-      <p style={{ fontSize: '14px', color: '#555', marginBottom: '12px' }}>
+      <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '12px' }}>
         Select two adjacent tiles to swap. Match 3+ in a row/column to clear them. Clear {winTarget} tiles to win!
       </p>
       <div role="grid" aria-label="Puzzle board" style={{ display: 'grid', gridTemplateColumns: `repeat(${gridSize}, 1fr)`, gap: '4px', maxWidth: '320px', margin: '0 auto' }}>
@@ -543,7 +543,7 @@ function StrategyGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec;
       <InputHints spec={spec} />
       <ScoreBar score={score} message={`Turn ${turn}`} />
       <p style={{ fontSize: '15px', fontWeight: 600, margin: '0 0 4px' }}>{spec.title}</p>
-      <p style={{ fontSize: '14px', color: '#555', margin: '0 0 8px' }} aria-live="polite">{message}</p>
+      <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 8px' }} aria-live="polite">{message}</p>
       <div role="grid" aria-label="Battlefield" style={{ display: 'grid', gridTemplateColumns: `repeat(${gridSize}, 1fr)`, gap: '3px', maxWidth: '360px', margin: '0 auto' }}>
         {Array.from({ length: gridSize * gridSize }, (_, idx) => {
           const r = Math.floor(idx / gridSize);
@@ -560,12 +560,12 @@ function StrategyGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec;
               style={{
                 width: '100%',
                 aspectRatio: '1',
-                border: isSelected ? '3px solid #667eea' : '1px solid #d0d0d0',
+                border: isSelected ? '3px solid #4f5bd5' : '1px solid #d0d0d0',
                 borderRadius: '6px',
-                backgroundColor: unit ? (unit.side === 'player' ? '#667eea' : '#e53935') : '#fafafa',
+                backgroundColor: unit ? (unit.side === 'player' ? '#4f5bd5' : '#e53935') : '#fafafa',
                 color: unit ? '#fff' : '#ccc',
                 fontWeight: 700,
-                fontSize: '13px',
+                fontSize: '14px',
                 cursor: 'pointer',
                 opacity: unit && unit.hp <= 0 ? 0.2 : 1,
                 minHeight: '44px',
@@ -577,7 +577,7 @@ function StrategyGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec;
           );
         })}
       </div>
-      <div style={{ display: 'flex', gap: '12px', marginTop: '8px', fontSize: '13px', justifyContent: 'center' }}>
+      <div style={{ display: 'flex', gap: '12px', marginTop: '8px', fontSize: '14px', justifyContent: 'center' }}>
         <span>⚔️ = Your unit</span>
         <span>👹 = Enemy</span>
         <span>Number = HP</span>
@@ -643,17 +643,17 @@ function SimulationGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpe
         <div style={statCardStyle}>
           <div style={{ fontSize: '28px' }}>🪵</div>
           <div style={{ fontWeight: 700, fontSize: '20px' }}>{resources}</div>
-          <div style={{ fontSize: '13px', color: '#555' }}>Resources</div>
+          <div style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Resources</div>
         </div>
         <div style={statCardStyle}>
           <div style={{ fontSize: '28px' }}>🏠</div>
           <div style={{ fontWeight: 700, fontSize: '20px' }}>{buildings}</div>
-          <div style={{ fontSize: '13px', color: '#555' }}>Buildings</div>
+          <div style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Buildings</div>
         </div>
         <div style={statCardStyle}>
           <div style={{ fontSize: '28px' }}>👥</div>
           <div style={{ fontWeight: 700, fontSize: '20px' }}>{population}</div>
-          <div style={{ fontSize: '13px', color: '#555' }}>Population</div>
+          <div style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Population</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -664,7 +664,7 @@ function SimulationGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpe
           🏗️ Build (costs 30)
         </button>
       </div>
-      <p style={{ fontSize: '13px', color: '#888', textAlign: 'center', marginTop: '10px' }} aria-live="off">
+      <p style={{ fontSize: '14px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '10px' }} aria-live="off">
         Resources arrive every 2 seconds. Build {winTarget} buildings to win.
       </p>
     </div>
@@ -795,7 +795,7 @@ function NarrativeGame({ spec, onScoreChange, onGameComplete }: { spec: GameSpec
         <details style={{ marginTop: '16px' }}>
           <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: '14px' }}>Story so far</summary>
           <div style={{ paddingLeft: '12px', marginTop: '6px' }}>
-            {history.map((h, i) => <p key={i} style={{ fontSize: '13px', color: '#555', margin: '2px 0' }}>{h}</p>)}
+            {history.map((h, i) => <p key={i} style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '2px 0' }}>{h}</p>)}
           </div>
         </details>
       )}
@@ -823,7 +823,7 @@ function FallbackGame({ spec }: { spec: GameSpec }) {
 const gameContainerStyle: React.CSSProperties = {
   padding: '16px',
   fontFamily: 'system-ui, -apple-system, sans-serif',
-  color: '#1a1a1a',
+  color: 'var(--text)',
   lineHeight: 1.6,
 };
 
@@ -841,8 +841,8 @@ const scoreBarStyle: React.CSSProperties = {
   alignItems: 'center',
   padding: '8px 14px',
   borderRadius: '6px',
-  backgroundColor: '#f5f7fa',
-  border: '1px solid #d0d0d0',
+  backgroundColor: 'var(--surface-2)',
+  border: '1px solid var(--border)',
   marginBottom: '12px',
   fontSize: '15px',
 };
@@ -850,18 +850,18 @@ const scoreBarStyle: React.CSSProperties = {
 const roomStyle: React.CSSProperties = {
   padding: '20px',
   borderRadius: '12px',
-  border: '2px solid #d0d0d0',
-  backgroundColor: '#fafafa',
+  border: '2px solid var(--border)',
+  backgroundColor: 'var(--surface-2)',
 };
 
 const dirBtnStyle: React.CSSProperties = {
   padding: '10px 18px',
   fontSize: '15px',
   fontWeight: 600,
-  border: '2px solid #667eea',
+  border: '2px solid #4f5bd5',
   borderRadius: '8px',
-  backgroundColor: '#fff',
-  color: '#667eea',
+  backgroundColor: 'var(--surface)',
+  color: 'var(--link)',
   cursor: 'pointer',
   minHeight: '44px',
   minWidth: '44px',
@@ -873,8 +873,8 @@ const itemBtnStyle: React.CSSProperties = {
   fontWeight: 600,
   border: '2px solid #43a047',
   borderRadius: '8px',
-  backgroundColor: '#e8f5e9',
-  color: '#1b5e20',
+  backgroundColor: 'var(--surface-success)',
+  color: 'var(--text-success)',
   cursor: 'pointer',
   minHeight: '44px',
 };
@@ -884,7 +884,7 @@ const actionBtnStyle: React.CSSProperties = {
   fontSize: '16px',
   fontWeight: 600,
   color: '#fff',
-  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  background: 'linear-gradient(135deg, #4f5bd5 0%, #764ba2 100%)',
   border: 'none',
   borderRadius: '8px',
   cursor: 'pointer',
@@ -896,8 +896,8 @@ const logStyle: React.CSSProperties = {
   marginTop: '12px',
   padding: '10px 12px',
   borderRadius: '6px',
-  backgroundColor: '#f9f9f9',
-  border: '1px solid #e0e0e0',
+  backgroundColor: 'var(--surface-2)',
+  border: '1px solid var(--border)',
   maxHeight: '120px',
   overflowY: 'auto',
 };
@@ -905,15 +905,15 @@ const logStyle: React.CSSProperties = {
 const statCardStyle: React.CSSProperties = {
   padding: '14px 8px',
   borderRadius: '10px',
-  border: '1px solid #d0d0d0',
-  backgroundColor: '#fafafa',
+  border: '1px solid var(--border)',
+  backgroundColor: 'var(--surface-2)',
 };
 
 const storyBoxStyle: React.CSSProperties = {
   padding: '20px',
   borderRadius: '12px',
-  backgroundColor: '#fafafa',
-  border: '2px solid #d0d0d0',
+  backgroundColor: 'var(--surface-2)',
+  border: '2px solid var(--border)',
 };
 
 const choiceBtnStyle: React.CSSProperties = {
@@ -921,10 +921,10 @@ const choiceBtnStyle: React.CSSProperties = {
   fontSize: '16px',
   fontWeight: 600,
   textAlign: 'left',
-  border: '2px solid #667eea',
+  border: '2px solid #4f5bd5',
   borderRadius: '10px',
-  backgroundColor: '#fff',
-  color: '#667eea',
+  backgroundColor: 'var(--surface)',
+  color: 'var(--link)',
   cursor: 'pointer',
   minHeight: '44px',
   transition: 'background-color 0.15s',
@@ -934,9 +934,9 @@ const winBannerStyle: React.CSSProperties = {
   textAlign: 'center',
   padding: '32px 24px',
   borderRadius: '12px',
-  backgroundColor: '#e8f5e9',
-  border: '2px solid #a5d6a7',
-  color: '#1b5e20',
+  backgroundColor: 'var(--surface-success)',
+  border: '2px solid var(--border-success)',
+  color: 'var(--text-success)',
 };
 
 export default PlayableGame;

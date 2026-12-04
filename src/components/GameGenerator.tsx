@@ -501,7 +501,7 @@ const containerStyle: React.CSSProperties = {
   margin: '0 auto',
   padding: '24px',
   fontFamily: 'system-ui, -apple-system, sans-serif',
-  color: '#1a1a1a',
+  color: 'var(--text)',
   lineHeight: 1.6,
 };
 
@@ -509,12 +509,12 @@ const headingStyle: React.CSSProperties = {
   fontSize: '28px',
   fontWeight: 700,
   marginBottom: '8px',
-  color: '#1a1a1a',
+  color: 'var(--text)',
 };
 
 const introStyle: React.CSSProperties = {
   fontSize: '16px',
-  color: '#555',
+  color: 'var(--text-muted)',
   marginBottom: '24px',
 };
 
@@ -522,7 +522,7 @@ const subHeadingStyle: React.CSSProperties = {
   fontSize: '20px',
   fontWeight: 600,
   marginBottom: '12px',
-  color: '#1a1a1a',
+  color: 'var(--text)',
 };
 
 const fieldGroupStyle: React.CSSProperties = {
@@ -534,32 +534,32 @@ const labelStyle: React.CSSProperties = {
   fontSize: '16px',
   fontWeight: 500,
   marginBottom: '6px',
-  color: '#1a1a1a',
+  color: 'var(--text)',
 };
 
 const textareaStyle: React.CSSProperties = {
   width: '100%',
   padding: '12px',
   fontSize: '16px',
-  border: '2px solid #888',
+  border: '2px solid var(--border-strong)',
   borderRadius: '6px',
   resize: 'vertical',
   fontFamily: 'inherit',
   lineHeight: 1.5,
   boxSizing: 'border-box',
-  backgroundColor: '#fff',
-  color: '#1a1a1a',
+  backgroundColor: 'var(--surface)',
+  color: 'var(--text)',
 };
 
 const selectStyle: React.CSSProperties = {
   width: '100%',
   padding: '10px 12px',
   fontSize: '16px',
-  border: '2px solid #888',
+  border: '2px solid var(--border-strong)',
   borderRadius: '6px',
   fontFamily: 'inherit',
-  backgroundColor: '#fff',
-  color: '#1a1a1a',
+  backgroundColor: 'var(--surface)',
+  color: 'var(--text)',
   boxSizing: 'border-box',
 };
 
@@ -568,7 +568,7 @@ const primaryButtonStyle: React.CSSProperties = {
   fontSize: '16px',
   fontWeight: 600,
   color: '#fff',
-  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  background: 'linear-gradient(135deg, #4f5bd5 0%, #764ba2 100%)',
   border: 'none',
   borderRadius: '8px',
   cursor: 'pointer',
@@ -580,9 +580,9 @@ const secondaryButtonStyle: React.CSSProperties = {
   padding: '12px 24px',
   fontSize: '16px',
   fontWeight: 600,
-  color: '#667eea',
-  backgroundColor: '#fff',
-  border: '2px solid #667eea',
+  color: 'var(--link)',
+  backgroundColor: 'var(--surface)',
+  border: '2px solid #4f5bd5',
   borderRadius: '8px',
   cursor: 'pointer',
   fontFamily: 'inherit',
@@ -591,9 +591,9 @@ const secondaryButtonStyle: React.CSSProperties = {
 const progressContainerStyle: React.CSSProperties = {
   marginTop: '20px',
   padding: '16px',
-  backgroundColor: '#f5f7fa',
+  backgroundColor: 'var(--surface-2)',
   borderRadius: '8px',
-  border: '1px solid #d0d0d0',
+  border: '1px solid var(--border)',
 };
 
 const progressListStyle: React.CSSProperties = {
@@ -608,7 +608,7 @@ const progressItemStyle = (isDone: boolean, isCurrent: boolean): React.CSSProper
   gap: '10px',
   padding: '6px 0',
   fontSize: '15px',
-  color: isDone ? '#1b5e20' : isCurrent ? '#667eea' : '#888',
+  color: isDone ? 'var(--text-success)' : isCurrent ? 'var(--link)' : 'var(--text-muted)',
   fontWeight: isCurrent ? 600 : 400,
 });
 
@@ -620,21 +620,21 @@ const progressIconStyle = (isDone: boolean, isCurrent: boolean): React.CSSProper
   height: '24px',
   borderRadius: '50%',
   fontSize: '14px',
-  backgroundColor: isDone ? '#e8f5e9' : isCurrent ? 'rgba(102,126,234,0.12)' : '#eee',
-  color: isDone ? '#1b5e20' : isCurrent ? '#667eea' : '#888',
+  backgroundColor: isDone ? 'var(--surface-success)' : isCurrent ? 'rgba(102,126,234,0.12)' : '#eee',
+  color: isDone ? 'var(--text-success)' : isCurrent ? 'var(--link)' : 'var(--text-muted)',
   flexShrink: 0,
 });
 
 const errorStyle: React.CSSProperties = {
   marginTop: '16px',
   padding: '16px',
-  backgroundColor: '#fdecea',
+  backgroundColor: 'var(--surface-error)',
   border: '1px solid #f5c6cb',
   borderRadius: '8px',
 };
 
 const errorTextStyle: React.CSSProperties = {
-  color: '#721c24',
+  color: 'var(--text-error)',
   fontSize: '15px',
   margin: '0 0 12px 0',
 };
@@ -651,7 +651,7 @@ const dialogOverlayStyle: React.CSSProperties = {
 };
 
 const dialogContentStyle: React.CSSProperties = {
-  backgroundColor: '#fff',
+  backgroundColor: 'var(--surface)',
   borderRadius: '12px',
   padding: '32px',
   maxWidth: '560px',
@@ -662,13 +662,13 @@ const dialogContentStyle: React.CSSProperties = {
 const dialogHeadingStyle: React.CSSProperties = {
   fontSize: '20px',
   fontWeight: 700,
-  color: '#b71c1c',
+  color: 'var(--text-error)',
   marginBottom: '12px',
 };
 
 const dialogTextStyle: React.CSSProperties = {
   fontSize: '15px',
-  color: '#444',
+  color: 'var(--text-muted)',
   marginBottom: '16px',
   lineHeight: 1.5,
 };
@@ -682,7 +682,7 @@ const conflictListStyle: React.CSSProperties = {
 const conflictItemStyle: React.CSSProperties = {
   padding: '12px',
   marginBottom: '8px',
-  backgroundColor: '#fff3e0',
+  backgroundColor: 'var(--surface-warn)',
   borderRadius: '6px',
   border: '1px solid #ffe0b2',
 };
@@ -691,14 +691,14 @@ const conflictKeywordsStyle: React.CSSProperties = {
   display: 'block',
   fontWeight: 600,
   fontSize: '15px',
-  color: '#e65100',
+  color: 'var(--text-warn)',
   marginBottom: '4px',
 };
 
 const conflictExplanationStyle: React.CSSProperties = {
   display: 'block',
   fontSize: '14px',
-  color: '#444',
+  color: 'var(--text-muted)',
 };
 
 const gameWrapperStyle: React.CSSProperties = {
@@ -706,19 +706,19 @@ const gameWrapperStyle: React.CSSProperties = {
 };
 
 const gameContainerStyle: React.CSSProperties = {
-  border: '2px solid #d0d0d0',
+  border: '2px solid var(--border)',
   borderRadius: '8px',
   padding: '16px',
   minHeight: '200px',
-  backgroundColor: '#fafafa',
+  backgroundColor: 'var(--surface-2)',
 };
 
 const modifyFormStyle: React.CSSProperties = {
   marginTop: '24px',
   padding: '20px',
-  backgroundColor: '#f5f7fa',
+  backgroundColor: 'var(--surface-2)',
   borderRadius: '8px',
-  border: '1px solid #d0d0d0',
+  border: '1px solid var(--border)',
 };
 
 export default GameGenerator;

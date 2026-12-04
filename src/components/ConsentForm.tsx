@@ -162,9 +162,9 @@ const statusBannerStyle: React.CSSProperties = {
   padding: '8px 12px',
   marginBottom: '16px',
   borderRadius: '4px',
-  backgroundColor: '#e8f5e9',
-  color: '#1b5e20',
-  border: '1px solid #a5d6a7',
+  backgroundColor: 'var(--surface-success)',
+  color: 'var(--text-success)',
+  border: '1px solid var(--border-success)',
   fontSize: '14px',
 };
 
@@ -178,15 +178,15 @@ const legendStyle: React.CSSProperties = {
   fontSize: '18px',
   fontWeight: 600,
   marginBottom: '16px',
-  color: '#1a1a1a',
+  color: 'var(--text)',
 };
 
 const toggleContainerStyle: React.CSSProperties = {
   padding: '16px',
   marginBottom: '12px',
-  border: '1px solid #d0d0d0',
+  border: '1px solid var(--border)',
   borderRadius: '8px',
-  backgroundColor: '#fafafa',
+  backgroundColor: 'var(--surface-2)',
 };
 
 const toggleHeaderStyle: React.CSSProperties = {
@@ -206,20 +206,20 @@ const labelStyle: React.CSSProperties = {
 const labelTextStyle: React.CSSProperties = {
   fontSize: '16px',
   fontWeight: 500,
-  color: '#1a1a1a',
+  color: 'var(--text)',
 };
 
 const stateTextStyle: React.CSSProperties = {
   fontSize: '14px',
   fontWeight: 400,
-  color: '#555',
+  color: 'var(--text-muted)',
 };
 
 const descriptionStyle: React.CSSProperties = {
   marginTop: '8px',
   marginBottom: 0,
   fontSize: '14px',
-  color: '#444',
+  color: 'var(--text-muted)',
   lineHeight: 1.5,
 };
 
@@ -245,7 +245,7 @@ const switchTrackStyle = (checked: boolean): React.CSSProperties => ({
   width: '44px',
   height: '24px',
   borderRadius: '12px',
-  backgroundColor: checked ? '#1a73e8' : '#888',
+  backgroundColor: checked ? 'var(--accent)' : '#888',
   transition: 'background-color 0.2s',
   position: 'relative',
   pointerEvents: 'none',
@@ -257,7 +257,7 @@ const switchThumbStyle = (checked: boolean): React.CSSProperties => ({
   width: '18px',
   height: '18px',
   borderRadius: '50%',
-  backgroundColor: '#fff',
+  backgroundColor: 'var(--surface)',
   position: 'absolute',
   top: '3px',
   left: checked ? '23px' : '3px',

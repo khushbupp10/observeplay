@@ -1,3 +1,83 @@
+/* ===== Theme tokens =====
+   Every component colour goes through these variables so light, dark and the
+   player's high-contrast mode all keep WCAG AA contrast (4.5:1 text, 3:1 UI). */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f5f6fa;
+  --surface-3: #e4e6ee;
+  --text: #1a1a1a;
+  --text-muted: #4a4a4a;
+  --link: #3d47b8;
+  --brand: #4f5bd5;
+  --accent: #1557b0;
+  --border: #d6d9e3;
+  --border-strong: #767676;
+  --surface-success: #e8f5e9; --text-success: #1b5e20; --border-success: #2e7d32;
+  --surface-info: #e3f2fd;    --text-info: #0d47a1;    --border-info: #1565c0;
+  --surface-warn: #fff3e0;    --text-warn: #7a3300;    --border-warn: #a84300;
+  --surface-error: #fdecea;   --text-error: #8e1414;   --border-error: #b71c1c;
+  --focus: #1557b0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121212;
+    --surface: #1e1e1e;
+    --surface-2: #242428;
+    --surface-3: #33343a;
+    --text: #ececec;
+    --text-muted: #c4c4c4;
+    --link: #a5b4fc;
+    --brand: #4f5bd5;
+    --accent: #2e6bd6; /* 3.7:1 vs background, 5:1 with white text */
+    --border: #44464f;
+    --border-strong: #9e9e9e;
+    --surface-success: #12301a; --text-success: #a5d6a7; --border-success: #66bb6a;
+    --surface-info: #10212f;    --text-info: #90caf9;    --border-info: #64b5f6;
+    --surface-warn: #2b1d0e;    --text-warn: #ffcc80;    --border-warn: #ffb74d;
+    --surface-error: #2c1414;   --text-error: #ef9a9a;   --border-error: #e57373;
+    --focus: #8ab4f8;
+  }
+}
+
+/* Player high-contrast profile: black, white and bright accents only. */
+body.profile-high-contrast {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #0a0a0a;
+  --surface-3: #1a1a1a;
+  --text: #ffffff;
+  --text-muted: #f0f0f0;
+  --link: #ffff00;
+  --brand: #3d47b8;
+  --accent: #003a99;
+  --border: #ffffff;
+  --border-strong: #ffffff;
+  --surface-success: #000000; --text-success: #7dff8a; --border-success: #7dff8a;
+  --surface-info: #000000;    --text-info: #66ddff;    --border-info: #66ddff;
+  --surface-warn: #000000;    --text-warn: #ffd54f;    --border-warn: #ffd54f;
+  --surface-error: #000000;   --text-error: #ff8a80;   --border-error: #ff8a80;
+  --focus: #ffff00;
+}
+
+/* A surface that must stay light (e.g. calibrated visual-assessment stimuli). */
+.theme-light {
+  color-scheme: light;
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f5f6fa; --surface-3: #e4e6ee;
+  --text: #1a1a1a; --text-muted: #4a4a4a; --link: #3d47b8; --accent: #1557b0;
+  --border: #d6d9e3; --border-strong: #767676;
+  --surface-success: #e8f5e9; --text-success: #1b5e20; --border-success: #2e7d32;
+  --surface-info: #e3f2fd;    --text-info: #0d47a1;    --border-info: #1565c0;
+  --surface-warn: #fff3e0;    --text-warn: #7a3300;    --border-warn: #a84300;
+  --surface-error: #fdecea;   --text-error: #8e1414;   --border-error: #b71c1c;
+  --focus: #1557b0;
+  color: var(--text);
+}
+
 /* ===== Reset & Base ===== */
 *,
 *::before,
@@ -17,8 +97,8 @@ html {
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.7;
-  color: #1a1a1a;
-  background-color: #ffffff;
+  color: var(--text);
+  background-color: var(--bg);
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   font-size: 18px;
@@ -40,156 +120,53 @@ details ul li {
 
 /* ===== Global profile-driven overrides ===== */
 
-/* --- Large text --- */
-body.profile-large-text {
-  font-size: 20px;
-}
-body.profile-large-text h1 { font-size: 2em !important; }
-body.profile-large-text h2 { font-size: 1.6em !important; }
-body.profile-large-text h3 { font-size: 1.3em !important; }
+/* Text size: zoom scales every page and game, including inline px sizes and
+   target sizes, and the layout reflows (unlike transform: scale). */
+body.profile-large-text [data-app-root] { zoom: 1.25; }
+body.profile-xlarge-text [data-app-root] { zoom: 1.5; }
 
-/* --- Extra-large text --- */
-body.profile-xlarge-text {
-  font-size: 24px;
-}
-body.profile-xlarge-text h1 { font-size: 2em !important; }
-body.profile-xlarge-text h2 { font-size: 1.6em !important; }
-body.profile-xlarge-text h3 { font-size: 1.3em !important; }
-
-/* --- Slow pacing --- */
+/* Slow pacing: calmer transitions */
 body.profile-slow-pacing * {
   transition-duration: 0.5s !important;
 }
 
-/* --- High contrast --- */
-body.profile-high-contrast {
-  background-color: #000000;
-  color: #f0f0f0;
-}
-
-body.profile-high-contrast [data-app-root] {
-  color: #f0f0f0;
-}
-
-body.profile-high-contrast h1,
-body.profile-high-contrast h2,
-body.profile-high-contrast h3 {
-  color: #ffffff !important;
-}
-
-body.profile-high-contrast p,
-body.profile-high-contrast span,
-body.profile-high-contrast li,
-body.profile-high-contrast label,
-body.profile-high-contrast summary,
-body.profile-high-contrast dt,
-body.profile-high-contrast dd,
-body.profile-high-contrast details {
-  color: #e0e0e0 !important;
-}
-
-body.profile-high-contrast a {
-  color: #66bbff !important;
-}
-
+/* High contrast: colours come from the tokens above; these rules add the
+   non-colour cues high-contrast users rely on (solid outlines on controls). */
 body.profile-high-contrast input,
 body.profile-high-contrast select,
 body.profile-high-contrast textarea {
-  background-color: #1a1a1a !important;
+  background-color: #000000 !important;
   color: #ffffff !important;
   border: 2px solid #ffffff !important;
 }
 
-/* Cards, features, utility buttons — dark backgrounds */
-body.profile-high-contrast .card-creative,
-body.profile-high-contrast .feature-card,
-body.profile-high-contrast .util-btn-creative {
-  background: #1a1a1a !important;
-  border-color: #555 !important;
+/* !important: many components set border inline (e.g. border: none), and in
+   high contrast every control needs a visible white boundary (WCAG 1.4.11). */
+body.profile-high-contrast button,
+body.profile-high-contrast [role="button"],
+body.profile-high-contrast [role="gridcell"] {
+  border: 2px solid #ffffff !important;
 }
 
-body.profile-high-contrast .card-creative:hover,
-body.profile-high-contrast .card-creative:focus-within,
-body.profile-high-contrast .feature-card:hover {
-  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.08) !important;
+body.profile-high-contrast .card-creative,
+body.profile-high-contrast .feature-card,
+body.profile-high-contrast .util-btn-creative,
+body.profile-high-contrast section,
+body.profile-high-contrast article,
+body.profile-high-contrast fieldset {
+  border-color: #ffffff !important;
 }
 
 body.profile-high-contrast .feature-icon {
-  background: rgba(255, 255, 255, 0.1) !important;
+  background: #1a1a1a !important;
 }
 
-body.profile-high-contrast .section-pattern {
-  background: #0a0a0a !important;
-}
-
-body.profile-high-contrast .footer-creative {
-  background: #0a0a0a !important;
-  border-top-color: #333 !important;
-}
-
-/* All sections and articles get dark backgrounds */
-body.profile-high-contrast section,
-body.profile-high-contrast article {
-  border-color: #444 !important;
-}
-
-/* Buttons: ensure readability */
-body.profile-high-contrast button {
-  border: 2px solid #888;
-  color: #ffffff !important;
-}
-
-/* White-background buttons become dark-background */
-body.profile-high-contrast button[style*="background-color: #ffffff"],
-body.profile-high-contrast button[style*="background-color:#ffffff"],
-body.profile-high-contrast button[style*="backgroundColor"],
-body.profile-high-contrast button[style*="background-color: rgb(255, 255, 255)"] {
-  background-color: #1a1a1a !important;
-  color: #66bbff !important;
-  border-color: #66bbff !important;
-}
-
-/* Gradient buttons (Play Now, nav header) keep their gradients but ensure white text */
-body.profile-high-contrast button[style*="linear-gradient"] {
-  border-color: #fff !important;
-  color: #ffffff !important;
-}
-
-/* Profile banner in high contrast */
-body.profile-high-contrast [role="status"] {
-  background-color: #1a3a1a !important;
-  border-color: #388e3c !important;
-}
-
-body.profile-high-contrast [role="status"],
-body.profile-high-contrast [role="status"] p {
-  color: #a5d6a7 !important;
-}
-
-/* Game wrapper and content */
-body.profile-high-contrast .game-wrapper-content {
-  background: #0d0d0d !important;
-}
-
-body.profile-high-contrast .game-wrapper-content section {
-  background-color: #111 !important;
-  color: #e0e0e0;
-}
-
-/* Hero banner keeps its gradient — just ensure child text is bright */
-body.profile-high-contrast [data-hero-banner] p,
-body.profile-high-contrast [data-hero-banner] h1 {
-  color: #ffffff !important;
-}
-
-/* Game component containers */
-body.profile-high-contrast section[style*="background"] {
-  border: 1px solid #444 !important;
-}
-
-/* Ensure difficulty badges remain readable */
-body.profile-high-contrast span[style*="background-color"] {
-  color: #ffffff !important;
+/* Hero and game headers: flatten gradients to a single dark colour */
+body.profile-high-contrast [data-hero-banner],
+body.profile-high-contrast [data-game-header],
+body.profile-high-contrast [data-nav-bar] {
+  background: #000000 !important;
+  border-bottom: 2px solid #ffffff;
 }
 
 /* Fix overflow issues */
@@ -235,7 +212,7 @@ section, div, main {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 2.5px solid #667eea;
+  border: 2.5px solid var(--link);
   pointer-events: none;
   z-index: 99999;
   animation: a11yRipple 0.45s ease-out forwards;
@@ -262,10 +239,14 @@ body.profile-high-contrast .a11y-ripple {
   .a11y-ripple { animation: none !important; display: none; }
 }
 
-/* ===== Focus Indicators (WCAG 2.4.7) ===== */
+/* ===== Focus Indicators (WCAG 2.4.7, 1.4.11) =====
+   Two-colour ring: a halo in the page background colour inside a 3px focus
+   colour ring, so the indicator keeps 3:1 against any background (gradients,
+   coloured game tiles, dark or light themes). */
 :focus-visible {
-  outline: 3px solid #1a73e8;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--bg) !important;
   border-radius: 2px;
 }
 
@@ -332,6 +313,17 @@ textarea,
   }
 }
 
+/* ===== In-app Reduce motion switch (WCAG 2.2.2) ===== */
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+body.reduce-motion .a11y-ripple { display: none; }
+
 /* ===== Prefers Reduced Motion ===== */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -357,12 +349,7 @@ textarea,
 }
 
 /* ===== Dark Mode ===== */
-@media (prefers-color-scheme: dark) {
-  body {
-    color: #e0e0e0;
-    background-color: #121212;
-  }
-}
+/* Handled by the theme tokens at the top of this file. */
 
 /* ===== Skip Link ===== */
 .skip-link {
@@ -371,7 +358,7 @@ textarea,
   left: 16px;
   z-index: 10000;
   padding: 12px 24px;
-  background: #1a73e8;
+  background: var(--accent);
   color: #ffffff;
   font-weight: 600;
   text-decoration: none;
@@ -386,10 +373,25 @@ textarea,
 /* Game components use outline:none inline — override with :focus-visible */
 button:focus-visible,
 [role="gridcell"]:focus-visible,
-[role="button"]:focus-visible {
-  outline: 3px solid #1a73e8 !important;
+[role="button"]:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--focus) !important;
   outline-offset: 3px !important;
+  box-shadow: 0 0 0 3px var(--bg) !important;
   border-radius: 4px;
+}
+
+/* Headings that receive focus after a view change: no ring needed on click,
+   but keep it for keyboard users. */
+h1[tabindex="-1"]:focus:not(:focus-visible),
+h2[tabindex="-1"]:focus:not(:focus-visible),
+main[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* High-contrast game buttons get white outline */
@@ -404,7 +406,7 @@ button:focus-visible,
 /* ===== Difficulty Badge Contrast Fix ===== */
 /* Ensure difficulty badges meet 4.5:1 contrast */
 .badge-easy   { background-color: #2e7d32 !important; color: #ffffff; } /* 7.5:1 */
-.badge-medium { background-color: #e65100 !important; color: #ffffff; } /* 5.1:1 */
+.badge-medium { background-color: #a84300 !important; color: #ffffff; } /* 6.1:1 */
 .badge-hard   { background-color: #b71c1c !important; color: #ffffff; } /* 7.2:1 */
 
 /* ===== Reaction Game Animation ===== */
@@ -455,8 +457,9 @@ button:focus-visible,
 }
 
 .card-creative {
-  background: #ffffff;
-  border: 1px solid rgba(102, 126, 234, 0.15);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 24px;
   position: relative;
@@ -490,8 +493,9 @@ button:focus-visible,
   text-align: center;
   padding: 28px 20px;
   border-radius: 16px;
-  background: #ffffff;
-  border: 1px solid #e8eaf6;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -515,7 +519,7 @@ button:focus-visible,
   background:
     radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.04) 0%, transparent 50%),
     radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.04) 0%, transparent 50%),
-    #f8f9fc;
+    var(--surface-2);
 }
 
 /* Decorative accessibility icons scattered as a subtle background */
@@ -571,9 +575,10 @@ body.profile-high-contrast [data-hero-banner] .a11y-bg-icon {
   align-items: flex-start;
   width: 100%;
   padding: 16px 20px;
-  border: 1px solid #e0e0e0;
+  border: 2px solid var(--border-strong);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   cursor: pointer;
   text-align: left;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
@@ -581,14 +586,14 @@ body.profile-high-contrast [data-hero-banner] .a11y-bg-icon {
 
 .util-btn-creative:hover,
 .util-btn-creative:focus-visible {
-  border-color: #667eea;
+  border-color: var(--link);
   box-shadow: 0 4px 16px rgba(102, 126, 234, 0.12);
   transform: translateY(-1px);
 }
 
 .footer-creative {
   background: linear-gradient(135deg, rgba(102,126,234,0.03) 0%, rgba(118,75,162,0.03) 100%);
-  border-top: 1px solid #e8eaf6;
+  border-top: 1px solid var(--border);
 }
 
 /* ===== Hide duplicate game titles when inside GameWrapper ===== */
@@ -614,10 +619,6 @@ body.profile-high-contrast [data-hero-banner] .a11y-bg-icon {
   margin-right: auto !important;
 }
 
-[aria-label*="Whack-a-mole"] button {
-  max-width: 100px;
-  max-height: 100px;
-}
 
 /* ===== Ensure game containers don't overflow ===== */
 .game-wrapper-content {

@@ -3,24 +3,27 @@
 import { useState, useCallback, useEffect, useRef, useId } from 'react';
 import type { AccessibilityProfile } from '../types/player';
 import { getProfileAudioVolume } from '../utils/audio-volume';
+import { useGameFocus } from '../utils/use-game-focus';
 
 export interface SimonGameProps {
   profile: AccessibilityProfile;
   onGameComplete?: (score: number, timeMs: number) => void;
 }
 
+// Every base and active colour keeps its label at 4.5:1 or better
+// (white text on the darker bases, black text on the lighter ones).
 const QUADRANTS = [
-  { idx: 0, color: '#e53935', activeColor: '#ff5252', label: 'Red', tone: 329.63 },
-  { idx: 1, color: '#43a047', activeColor: '#69f0ae', label: 'Green', tone: 261.63 },
-  { idx: 2, color: '#1e88e5', activeColor: '#448aff', label: 'Blue', tone: 220.0 },
-  { idx: 3, color: '#fb8c00', activeColor: '#ffab40', label: 'Yellow', tone: 164.81 },
+  { idx: 0, color: '#c62828', activeColor: '#ff8a80', text: '#ffffff', activeText: '#000000', label: 'Red', tone: 329.63 },
+  { idx: 1, color: '#2e7d32', activeColor: '#81c784', text: '#ffffff', activeText: '#000000', label: 'Green', tone: 261.63 },
+  { idx: 2, color: '#1565c0', activeColor: '#64b5f6', text: '#ffffff', activeText: '#000000', label: 'Blue', tone: 220.0 },
+  { idx: 3, color: '#f9a825', activeColor: '#fff176', text: '#000000', activeText: '#000000', label: 'Yellow', tone: 164.81 },
 ];
 
 const HC_QUADRANTS = [
-  { idx: 0, color: '#cc0000', activeColor: '#ff4444', label: 'Red', tone: 329.63, pattern: '■' },
-  { idx: 1, color: '#006600', activeColor: '#44ff44', label: 'Green', tone: 261.63, pattern: '●' },
-  { idx: 2, color: '#0000cc', activeColor: '#4444ff', label: 'Blue', tone: 220.0, pattern: '▲' },
-  { idx: 3, color: '#cc8800', activeColor: '#ffcc44', label: 'Yellow', tone: 164.81, pattern: '◆' },
+  { idx: 0, color: '#cc0000', activeColor: '#ff8a80', text: '#ffffff', activeText: '#000000', label: 'Red', tone: 329.63, pattern: '■' },
+  { idx: 1, color: '#006600', activeColor: '#7dff8a', text: '#ffffff', activeText: '#000000', label: 'Green', tone: 261.63, pattern: '●' },
+  { idx: 2, color: '#0000cc', activeColor: '#82b1ff', text: '#ffffff', activeText: '#000000', label: 'Blue', tone: 220.0, pattern: '▲' },
+  { idx: 3, color: '#ffd600', activeColor: '#ffff8d', text: '#000000', activeText: '#000000', label: 'Yellow', tone: 164.81, pattern: '◆' },
 ];
 
 function getAdaptations(profile: AccessibilityProfile) {
@@ -78,6 +81,7 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
   const [round, setRound] = useState(0);
   const [bestRound, setBestRound] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'showing' | 'input' | 'gameover'>('idle');
+  const { boardRef, againRef } = useGameFocus(phase === 'input', phase === 'gameover');
   const [activeQuadrant, setActiveQuadrant] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [flashEffect, setFlashEffect] = useState<'correct' | 'wrong' | null>(null);
@@ -207,8 +211,8 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
         }
       `}</style>
 
-      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: '#1a1a1a' }}>Simon Says</h2>
-      <p style={{ fontSize: '15px', color: '#555', marginBottom: '16px' }}>
+      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: 'var(--text)' }}>Simon Says</h2>
+      <p style={{ fontSize: '15px', color: 'var(--text-muted)', marginBottom: '16px' }}>
         Watch the color sequence, then repeat it. The sequence grows each round!
       </p>
       <div id={statusId} aria-live="assertive" aria-atomic="true" role="status" style={srOnly}>{statusMessage}</div>
@@ -217,8 +221,8 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
         <div aria-hidden="true" style={{
           padding: '6px 12px', marginBottom: '8px', borderRadius: '4px', textAlign: 'center',
           fontWeight: 600, fontSize: '14px',
-          backgroundColor: flashEffect === 'correct' ? '#e8f5e9' : '#fdecea',
-          color: flashEffect === 'correct' ? '#2e7d32' : '#c62828',
+          backgroundColor: flashEffect === 'correct' ? 'var(--surface-success)' : '#fdecea',
+          color: flashEffect === 'correct' ? 'var(--text-success)' : 'var(--text-error)',
           border: `2px solid ${flashEffect === 'correct' ? '#4caf50' : '#f44336'}`,
         }}>
           {flashEffect === 'correct' ? '✅ Correct!' : '❌ Wrong!'}
@@ -226,12 +230,12 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
       )}
 
       {statusMessage && phase !== 'idle' && (
-        <p style={{ padding: '8px 12px', marginBottom: '12px', borderRadius: '4px', backgroundColor: '#e3f2fd', color: '#0d47a1', fontSize: '14px', border: '1px solid #90caf9' }}>
+        <p style={{ padding: '8px 12px', marginBottom: '12px', borderRadius: '4px', backgroundColor: 'var(--surface-info)', color: 'var(--text-info)', fontSize: '14px', border: '1px solid var(--border-info)' }}>
           {statusMessage}
         </p>
       )}
 
-      <div style={{ display: 'flex', gap: '20px', marginBottom: '16px', fontSize: '15px', color: '#333', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '20px', marginBottom: '16px', fontSize: '15px', color: 'var(--text)', flexWrap: 'wrap' }}>
         <span>Round: <strong>{round}</strong></span>
         <span>Best: <strong>{bestRound}</strong></span>
         <span>Progress: <strong>{playerInput.length}/{sequence.length}</strong></span>
@@ -244,7 +248,7 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
           onClick={startGame}
           style={{
             padding: '16px 40px', fontSize: '20px', fontWeight: 700, color: '#fff',
-            background: 'linear-gradient(135deg, #e53935, #fb8c00)',
+            background: 'linear-gradient(135deg, #c62828, #a84300)',
             border: 'none', borderRadius: '8px', cursor: 'pointer',
             animation: 'simonPulse 2s ease-in-out infinite',
             marginBottom: '16px',
@@ -254,15 +258,16 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
         </button>
       )}
       {phase === 'gameover' && (
-        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: '#e8f5e9', border: '2px solid #4caf50', textAlign: 'center' }}>
-          <p style={{ fontSize: '20px', fontWeight: 700, color: '#2e7d32', margin: '0 0 8px 0' }}>🎵 Game Over!</p>
-          <p style={{ fontSize: '15px', color: '#333', margin: '0 0 4px 0' }}>Reached round {round} | Best: {bestRound}</p>
-          <button type="button" onClick={startGame} style={{ ...actionBtnStyle, marginTop: '12px' }}>Play Again</button>
+        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: 'var(--surface-success)', border: '2px solid var(--border-success)', textAlign: 'center' }}>
+          <p style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-success)', margin: '0 0 8px 0' }}>🎵 Game Over!</p>
+          <p style={{ fontSize: '15px', color: 'var(--text)', margin: '0 0 4px 0' }}>Reached round {round} | Best: {bestRound}</p>
+          <button ref={againRef} type="button" onClick={startGame} style={{ ...actionBtnStyle, marginTop: '12px' }}>Play Again</button>
         </div>
       )}
 
       {/* Simon board with radial gradient background */}
       <div
+        ref={(el) => { boardRef.current = el; }}
         role="group"
         aria-label="Simon game board with 4 colored quadrants. Use arrow keys: Up=Red, Right=Green, Down=Blue, Left=Yellow. Or number keys 1-4."
         tabIndex={0}
@@ -282,7 +287,7 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
           margin: '0 auto 16px',
           outline: 'none', padding: '12px', borderRadius: '16px',
           backgroundImage: gradientBg,
-          backgroundColor: '#f5f5f5',
+          backgroundColor: 'var(--surface-2)',
           transition: 'background-image 0.3s ease',
           boxSizing: 'border-box',
         }}
@@ -302,15 +307,16 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
                 maxWidth: `${adapt.quadrantSize}px`,
                 minHeight: '100px',
                 backgroundColor: isActive ? q.activeColor : q.color,
-                border: isActive ? '4px solid #fff' : '3px solid rgba(0,0,0,0.2)',
+                border: isActive ? '6px solid var(--text)' : '3px solid var(--border-strong)',
                 borderRadius: '12px', cursor: phase === 'input' ? 'pointer' : 'default',
                 fontSize: adapt.showLabels ? '16px' : '24px',
-                fontWeight: 600, color: '#fff', outline: 'none',
-                transform: isActive ? 'scale(1.05)' : 'scale(1)',
+                fontWeight: 700, color: isActive ? q.activeText : q.text, outline: 'none',
+                transform: isActive ? 'scale(1.08)' : 'scale(1)',
                 transition: 'all 0.15s ease',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                opacity: phase === 'showing' && !isActive ? 0.5 : 1,
-                boxShadow: isActive ? '0 0 20px rgba(255,255,255,0.5)' : 'none',
+                // No fading of inactive buttons: it dropped label contrast to ~1.5:1.
+                // The active button is shown by colour, a thick outline and size instead.
+                boxShadow: isActive ? '0 0 0 4px var(--bg), 0 0 24px 6px var(--text)' : 'none',
               }}
             >
               {'pattern' in q && <span aria-hidden="true" style={{ fontSize: '28px' }}>{(q as typeof HC_QUADRANTS[number]).pattern}</span>}
@@ -324,17 +330,17 @@ export function SimonGame({ profile, onGameComplete }: SimonGameProps) {
       {profile.hearingCapability === 'none' && soundEvents.length > 0 && (
         <div role="log" aria-label="Sound transcript" aria-live="polite" style={{
           marginTop: '16px', padding: '10px 14px', borderRadius: '8px',
-          backgroundColor: '#f5f5f5', border: '1px solid #e0e0e0',
+          backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)',
           maxHeight: '120px', overflowY: 'auto',
         }}>
-          <p style={{ fontSize: '12px', fontWeight: 600, color: '#666', margin: '0 0 6px 0' }}>Sound Transcript</p>
+          <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)', margin: '0 0 6px 0' }}>Sound Transcript</p>
           {soundEvents.map(ev => (
-            <p key={ev.id} style={{ fontSize: '13px', color: '#333', margin: '2px 0' }}>{ev.text}</p>
+            <p key={ev.id} style={{ fontSize: '14px', color: 'var(--text)', margin: '2px 0' }}>{ev.text}</p>
           ))}
         </div>
       )}
 
-      <details style={{ marginTop: '16px', fontSize: '13px', color: '#666' }}>
+      <details style={{ marginTop: '16px', fontSize: '14px', color: 'var(--text-muted)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 500 }}>Accessibility Adaptations Applied</summary>
         <ul style={{ marginTop: '8px', paddingLeft: '20px', lineHeight: 1.8 }}>
           <li>Flash duration: {adapt.flashDurationMs}ms</li>
@@ -358,7 +364,7 @@ const srOnly: React.CSSProperties = {
 
 const actionBtnStyle: React.CSSProperties = {
   padding: '12px 24px', fontSize: '16px', fontWeight: 600, color: '#fff',
-  backgroundColor: '#1a73e8', border: 'none', borderRadius: '6px', cursor: 'pointer',
+  backgroundColor: 'var(--accent)', border: 'none', borderRadius: '6px', cursor: 'pointer',
 };
 
 export default SimonGame;

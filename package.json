@@ -11,7 +11,12 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "paper:figures": "bash research-paper/build-figures.sh",
+    "paper:html": "node research-paper/convert-to-docx.js",
+    "paper:submission": "node research-paper/export-submission-docx.js",
+    "paper:tex": "python3 research-paper/build-tacess-tex.py",
+    "paper:build": "npm run paper:figures && npm run paper:submission && npm run paper:tex"
   },
   "dependencies": {
     "@tensorflow/tfjs": "^4.22.0",
@@ -30,6 +35,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "axe-core": "^4.10.2",
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.2.1",
     "fast-check": "^4.6.0",

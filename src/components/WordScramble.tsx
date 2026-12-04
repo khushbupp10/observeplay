@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef, useId } from 'react';
 import type { AccessibilityProfile } from '../types/player';
 import { getProfileAudioVolume } from '../utils/audio-volume';
+import { useGameFocus } from '../utils/use-game-focus';
 
 export interface WordScrambleProps {
   profile: AccessibilityProfile;
@@ -102,6 +103,7 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
   const [score, setScore] = useState(0);
   const [roundsPlayed, setRoundsPlayed] = useState(0);
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const { againRef } = useGameFocus(false, gameState === 'done');
   const [statusMessage, setStatusMessage] = useState('');
   const [flashEffect, setFlashEffect] = useState<'correct' | 'wrong' | null>(null);
   const [hintRevealed, setHintRevealed] = useState(0);
@@ -265,8 +267,8 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
         }
       `}</style>
 
-      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: '#1a1a1a' }}>Word Scramble</h2>
-      <p style={{ fontSize: '15px', color: '#555', marginBottom: '16px' }}>
+      <h2 id={headingId} style={{ fontSize: '24px', marginBottom: '8px', color: 'var(--text)' }}>Word Scramble</h2>
+      <p style={{ fontSize: '15px', color: 'var(--text-muted)', marginBottom: '16px' }}>
         Unscramble the letters to find the hidden word. Type your answer in the text field.
         {adapt.showHints ? ' Hints are available!' : ''}
       </p>
@@ -276,15 +278,15 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
         <div aria-hidden="true" style={{
           padding: '6px 12px', marginBottom: '8px', borderRadius: '4px', textAlign: 'center',
           fontWeight: 600, fontSize: '14px',
-          backgroundColor: flashEffect === 'correct' ? '#e8f5e9' : '#fdecea',
-          color: flashEffect === 'correct' ? '#2e7d32' : '#c62828',
+          backgroundColor: flashEffect === 'correct' ? 'var(--surface-success)' : '#fdecea',
+          color: flashEffect === 'correct' ? 'var(--text-success)' : 'var(--text-error)',
           border: `2px solid ${flashEffect === 'correct' ? '#4caf50' : '#f44336'}`,
         }}>
           {flashEffect === 'correct' ? '✅ Correct!' : '❌ Wrong!'}
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '20px', marginBottom: '12px', fontSize: '15px', color: '#333', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '20px', marginBottom: '12px', fontSize: '15px', color: 'var(--text)', flexWrap: 'wrap' }}>
         <span>Score: <strong>{score}/{roundsPlayed}</strong></span>
         <span>Round: <strong>{Math.min(roundsPlayed + 1, TOTAL_ROUNDS)}/{TOTAL_ROUNDS}</strong></span>
         {adapt.timeLimitMs > 0 && (
@@ -303,7 +305,7 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
           onClick={startGame}
           style={{
             padding: '16px 40px', fontSize: '20px', fontWeight: 700, color: '#fff',
-            background: 'linear-gradient(135deg, #fb8c00, #f57c00)',
+            background: 'linear-gradient(135deg, #a84300, #bf360c)',
             border: 'none', borderRadius: '8px', cursor: 'pointer',
             animation: 'wordPulse 2s ease-in-out infinite',
             marginBottom: '16px',
@@ -314,17 +316,17 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
       )}
 
       {gameState === 'done' && (
-        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: '#e8f5e9', border: '2px solid #4caf50', textAlign: 'center' }}>
-          <p style={{ fontSize: '20px', fontWeight: 700, color: '#2e7d32', margin: '0 0 8px 0' }}>📝 Game Over!</p>
-          <p style={{ fontSize: '15px', color: '#333', margin: '0 0 4px 0' }}>Score: {score}/{roundsPlayed} correct</p>
-          <button type="button" onClick={startGame} style={{ ...actionBtnStyle, marginTop: '12px' }}>Play Again</button>
+        <div style={{ padding: '16px', marginBottom: '16px', borderRadius: '8px', backgroundColor: 'var(--surface-success)', border: '2px solid var(--border-success)', textAlign: 'center' }}>
+          <p style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-success)', margin: '0 0 8px 0' }}>📝 Game Over!</p>
+          <p style={{ fontSize: '15px', color: 'var(--text)', margin: '0 0 4px 0' }}>Score: {score}/{roundsPlayed} correct</p>
+          <button ref={againRef} type="button" onClick={startGame} style={{ ...actionBtnStyle, marginTop: '12px' }}>Play Again</button>
         </div>
       )}
 
       {gameState === 'playing' && currentWord && (
         <div style={{
           marginBottom: '20px', position: 'relative', padding: '20px',
-          borderRadius: '12px', backgroundColor: '#fffbf0',
+          borderRadius: '12px', backgroundColor: 'var(--surface-warn)',
           backgroundImage: 'none', overflow: 'hidden',
         }}>
           {/* Floating letter background pattern */}
@@ -354,7 +356,7 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
 
           {/* Scrambled word announced as full string */}
           <div style={{ position: 'relative', zIndex: 1 }}>
-            <p style={{ textAlign: 'center', fontSize: '13px', color: '#888', marginBottom: '8px', fontWeight: 500 }}>
+            <p style={{ textAlign: 'center', fontSize: '14px', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 500 }}>
               Scrambled word:
             </p>
             <div
@@ -377,7 +379,7 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     backgroundColor: adapt.highContrast ? '#1a1a1a' : '#e3f2fd',
                     color: adapt.highContrast ? '#fff' : '#0d47a1',
-                    border: `2px solid ${adapt.highContrast ? '#fff' : '#90caf9'}`,
+                    border: `2px solid ${adapt.highContrast ? '#fff' : '#1565c0'}`,
                     borderRadius: '8px', cursor: 'pointer', outline: 'none',
                   }}
                 >
@@ -388,7 +390,7 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
 
             {/* Hint display */}
             {hintRevealed > 0 && (
-              <p style={{ textAlign: 'center', fontSize: '16px', color: '#1565c0', marginBottom: '12px', fontWeight: 600 }}>
+              <p style={{ textAlign: 'center', fontSize: '16px', color: 'var(--link)', marginBottom: '12px', fontWeight: 600 }}>
                 Hint: {currentWord.word.slice(0, hintRevealed)}{'_'.repeat(currentWord.word.length - hintRevealed)}
               </p>
             )}
@@ -408,7 +410,7 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
                 aria-describedby={hintRevealed > 0 ? 'word-hint-text' : undefined}
                 style={{
                   padding: '10px 16px', fontSize: `${Math.max(18, adapt.textSize * 0.8)}px`,
-                  border: `2px solid ${adapt.highContrast ? '#333' : '#ccc'}`, borderRadius: '6px',
+                  border: `2px solid ${adapt.highContrast ? '#fff' : 'var(--border-strong)'}`, borderRadius: '6px',
                   outline: 'none', width: '200px', textTransform: 'uppercase',
                   backgroundColor: adapt.highContrast ? '#1a1a1a' : '#fff',
                   color: adapt.highContrast ? '#fff' : '#333',
@@ -416,12 +418,12 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
               />
               <button type="button" onClick={handleSubmit} style={actionBtnStyle}>Submit</button>
               {adapt.showHints && (
-                <button type="button" onClick={handleHint} style={{ ...actionBtnStyle, backgroundColor: '#fb8c00' }}>
+                <button type="button" onClick={handleHint} style={{ ...actionBtnStyle, backgroundColor: '#a84300' }}>
                   Hint
                 </button>
               )}
               {adapt.timeLimitMs > 0 && (
-                <button type="button" onClick={handleAddTime} style={{ ...actionBtnStyle, backgroundColor: '#6d4c41' }}>
+                <button type="button" onClick={handleAddTime} style={{ ...actionBtnStyle, backgroundColor: '#6d4c41', border: '2px solid var(--border-strong)' }}>
                   Need more time (+10s)
                 </button>
               )}
@@ -439,17 +441,17 @@ export function WordScramble({ profile, onGameComplete }: WordScrambleProps) {
       {profile.hearingCapability === 'none' && soundEvents.length > 0 && (
         <div role="log" aria-label="Sound transcript" aria-live="polite" style={{
           marginTop: '16px', padding: '10px 14px', borderRadius: '8px',
-          backgroundColor: '#f5f5f5', border: '1px solid #e0e0e0',
+          backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)',
           maxHeight: '120px', overflowY: 'auto',
         }}>
-          <p style={{ fontSize: '12px', fontWeight: 600, color: '#666', margin: '0 0 6px 0' }}>Sound Transcript</p>
+          <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)', margin: '0 0 6px 0' }}>Sound Transcript</p>
           {soundEvents.map(ev => (
-            <p key={ev.id} style={{ fontSize: '13px', color: '#333', margin: '2px 0' }}>{ev.text}</p>
+            <p key={ev.id} style={{ fontSize: '14px', color: 'var(--text)', margin: '2px 0' }}>{ev.text}</p>
           ))}
         </div>
       )}
 
-      <details style={{ marginTop: '16px', fontSize: '13px', color: '#666' }}>
+      <details style={{ marginTop: '16px', fontSize: '14px', color: 'var(--text-muted)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 500 }}>Accessibility Adaptations Applied</summary>
         <ul style={{ marginTop: '8px', paddingLeft: '20px', lineHeight: 1.8 }}>
           <li>Difficulty: {adapt.difficulty} (word length based on pacing)</li>
@@ -472,7 +474,7 @@ const srOnly: React.CSSProperties = {
 
 const actionBtnStyle: React.CSSProperties = {
   padding: '12px 24px', fontSize: '16px', fontWeight: 600, color: '#fff',
-  backgroundColor: '#1a73e8', border: 'none', borderRadius: '6px', cursor: 'pointer',
+  backgroundColor: 'var(--accent)', border: 'none', borderRadius: '6px', cursor: 'pointer',
 };
 
 export default WordScramble;
